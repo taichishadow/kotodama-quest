@@ -1,0 +1,225 @@
+'use strict';
+// 畫面與操作
+const app = $('#app'), modal = $('#modal');
+let toastT, backTo = null, zone = 0;
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
+function show(cls, html) { asking?.stop(); Snd.hush(); app.className = cls; app.innerHTML = html; window.scrollTo(0, 0); }
+function popup(html) {
+  if (modal.hidden) backTo = document.activeElement;
+  modal.innerHTML = `<div class="card" role="dialog" aria-modal="true">${html}</div>`; modal.hidden = false; app.inert = true;
+  $('button,textarea', modal)?.focus({ preventScroll: true });
+}
+function closePopup() { modal.hidden = true; modal.innerHTML = ''; app.inert = false; if (backTo?.isConnected) backTo.focus({ preventScroll: true }); }
+function confirmBox(text, yes, fn) {
+  popup(`<p>${text}</p><div class="row"><button data-act="close">取消</button><button class="danger" data-yes>${yes}</button></div>`);
+  $('[data-yes]', modal).onclick = () => { closePopup(); fn(); };
+}
+const head = (title, back) => `<header><button class="round" data-act="${back}" aria-label="返回">‹</button><h2>${title}</h2><button class="round" data-act="settings" aria-label="設定">⚙</button></header>`;
+const FACE = '14 -18 98 98', cellOf = x => `<button data-act="say" data-id="${x.id}">${full(x)}</button>`;
+const body = (o = look()) => Art.icon(Art.hero(o), '-10 -22 170 172');
+
+/* ---------- 標題、建立角色 ---------- */
+function title() {
+  B = null; S = null; slot = -1;
+  show('title', `<div class="hero-art"><svg viewBox="0 0 360 260" aria-hidden="true">${Art.bg('temple')}<g transform="translate(206 84)"><g class="idle late">${Art.tengu()}</g></g><g transform="translate(-4 96) scale(.92)"><g class="idle late">${Art.hero({ sex: 'm', job: 'mage' })}</g></g><g transform="translate(92 98) scale(.92)"><g class="idle late">${Art.hero({ sex: 'm', job: 'samurai', w: 1 })}</g></g><g transform="translate(40 106)"><g class="idle">${Art.hero({ sex: 'f' })}</g></g></svg></div>
+    <h1 lang="ja">言霊クエスト</h1><p>妖怪偷走了文字。答對日語，才能出招！</p>
+    <div class="slots-list">${DB.slots.map((s, i) => s
+      ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
+      : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
+    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.3<br><small>語音　VOICEVOX:九州そら</small></p>`);
+}
+let draft = {};
+function create() {
+  const d = draft;
+  show('create', `${head('建立角色', 'title')}
+    <div class="pair">${['m', 'f'].map(s => `<button data-act="draft" data-k="sex" data-v="${s}" aria-pressed="${s === d.sex}">${body({ sex: s, job: d.job })}<b>${s === 'm' ? '男' : '女'}</b></button>`).join('')}</div>
+    <label>名字<input id="name" maxlength="10" value="${esc(d.name)}" placeholder="旅人" autocomplete="off"></label>
+    <h3>職業（之後可以隨時切換）</h3><div class="jobs">${Object.entries(JOBS).map(([k, j]) => `<button data-act="draft" data-k="job" data-v="${k}" aria-pressed="${k === d.job}"><b>${j.zh}</b><small>${j.tip}</small></button>`).join('')}</div>
+    <h3>日語程度</h3><div class="pair">${[['', '從零開始', '從五十音學起'], ['1', '我會五十音', '先做 20 題測驗']].map(([v, a, b]) => `<button data-act="draft" data-k="kana" data-v="${v}" aria-pressed="${v === d.kana}"><b>${a}</b><br><small>${b}</small></button>`).join('')}</div>
+    <button class="main" data-act="begin">出發！</button>`);
+}
+const howTo = () => popup(`<h3>${jobInfo().zh}的打法</h3><ol><li><b>選招式、答日語</b>：答對就命中，答得快會爆擊。</li><li><b>敵人攻擊時快答</b>：答對就能格擋。</li><li>${jobInfo().how}</li></ol><p>每升一級有 1 點技能點，可以到「技能」學新招。覺得限時太緊張，可以在設定開啟「悠閒模式」。</p><button class="main" data-act="close">知道了</button>`);
+function begin() {
+  S = DB.slots[slot] = cleanSlot({ v: 1, name: $('#name').value.trim(), sex: draft.sex, job: draft.job });
+  save(); zone = 0;
+  if (draft.kana) return exam();
+  map(); howTo();
+}
+
+/* ---------- 五十音測驗：20 題答對 18 題，直接到單字區 ---------- */
+async function exam() {
+  const b = B = { exam: true }, kana = ALL.filter(x => x.type === 'kana'), part = s => shuffle(kana.filter(x => x.script === s)).slice(0, 10), list = shuffle([...part('h'), ...part('k')]);
+  show('train', `${head('五十音測驗', 'map')}<p class="hint" id="tn"></p><div id="panel"></div>`);
+  let ok = 0;
+  for (let n = 0; n < 20; n++) {
+    $('#tn').textContent = `第 ${n + 1} / 20 題・答對 ${ok}（需要 18 題）・不限時`;
+    const r = await ask($('#panel'), makeQ(list[n], true));
+    if (B !== b) return;
+    if (r.ok) ok++;
+  }
+  B = null;
+  const pass = ok >= 18;
+  if (pass) { for (let g = 0; g < 12; g++) S.clear[g] ||= 1; job().lv = Math.max(job().lv, 12); S.gold += 300; zone = 2; }
+  save(); map(); Snd.fx(pass ? 'win' : 'lose');
+  popup(pass ? `<h3>通過！答對 ${ok} / 20 題</h3><p>直接前往「${ZONES[2].zh}」學單字。你的等級提升到 ${job().lv}，並得到 300 金幣。</p><p><b>先到「技能」把技能點用掉</b>，再去挑戰。</p><button class="main" data-act="close">好</button>`
+    : `<h3>答對 ${ok} / 20 題</h3><p>還差一點。先從假名開始打，或之後在地圖再考一次。</p><button class="main" data-act="close">好</button>`);
+}
+
+/* ---------- 地圖 ---------- */
+function map() {
+  B = null;
+  const j = job(), g = grudges(), due = ALL.filter(isDue).length, z = ZONES[zone], pts = points();
+  show('map', `${head(z.zh, 'title')}
+    <section class="me">${Art.icon(Art.hero(look()), FACE)}<div><b>${esc(S.name)}</b> ${jobInfo().zh} Lv ${j.lv}<div class="bar xp"><i style="width:${Math.min(100, j.xp / xpNeed(j.lv) * 100)}%"></i></div><small>金幣 ${S.gold}・待複習 ${due}</small></div></section>
+    <nav class="row four"><button data-act="skills">技能${pts ? `<em>${pts}</em>` : ''}</button><button data-act="shop">商店</button><button data-act="jobs">職業</button><button data-act="book">圖鑑</button></nav>
+    ${g.length >= 3 ? `<button class="stage revenge" data-act="revenge">${Art.icon(Art.revenge('？'))}<span><b>復仇怪 出現！</b><small>由你常答錯的 ${g.length} 個詞變成，打倒牠來雪恥</small></span></button>` : ''}
+    <div class="zones" role="group" aria-label="地區">${ZONES.map((x, i) => { const open = isOpen(i * 6); return `<button data-act="zone" data-i="${i}" aria-pressed="${i === zone}" ${open ? '' : 'disabled'}><b>${i + 1}</b><small>${open ? x.sub : '未開放'}</small></button>`; }).join('')}</div>
+    ${zone < 2 && !S.clear[11] ? '<button data-act="exam">我會五十音，參加跳級測驗</button>' : ''}
+    <div class="stages">${STAGES.filter(s => s.zone === zone).map(s => {
+      const open = isOpen(s.g), c = S.clear[s.g];
+      return `<button class="stage ${s.boss ? 'boss' : ''}" data-act="stage" data-i="${s.g}" ${open ? '' : 'disabled'}>${Art.icon(foeArt(s), s.boss ? '-34 -24 190 174' : '-6 -6 136 156')}<span><small>${s.boss ? '頭目' : `第 ${s.n + 1} 關`}・${s.label}</small><b>${open ? ja(s.jp) : '？？？'}</b><small class="${open ? 'stars' : ''}">${open ? '★'.repeat(c) + '☆'.repeat(3 - c) : '打倒前一關後開放'}</small></span></button>`;
+    }).join('')}</div>`);
+}
+function idleCheck() {
+  const r = idleGain();
+  if (!r) return;
+  S.gold += r.gold; const up = gainXp(r.xp); save(); map();
+  const m = Math.round(r.h * 60);
+  popup(`<h3>離線修練</h3><p>你不在的時候，${esc(S.name)}修練了 ${m >= 60 ? `${Math.floor(m / 60)} 小時` : ''}${m % 60 ? ` ${m % 60} 分` : ''}${r.h >= 8 ? '（上限）' : ''}。</p><p class="up">金幣 +${r.gold}　經驗 +${r.xp}${up ? `　升到 Lv ${job().lv}！` : ''}</p><button class="main" data-act="close">收下</button>`);
+}
+
+/* ---------- 課前修行：先認識新內容再開打 ---------- */
+function lesson(g) {
+  const s = STAGES[g], here = ALL.filter(x => x.stage === g), by = t => here.filter(x => x.type === t);
+  if (!here.length) return battle(g);
+  zone = s.zone;
+  show('lesson', `${head(s.label, 'map')}<p class="hint">這一關的新內容。${Snd.canSpeak() ? '點一下可以聽發音。' : ''}</p>${NOTES[g] ? `<p class="up">${NOTES[g]}</p>` : ''}
+    ${by('kana').length ? `<div class="kgrid">${by('kana').map(cellOf).join('')}</div>` : ''}${by('word').length ? `${by('kana').length ? '<h3>單字</h3>' : ''}<div class="wgrid">${by('word').map(cellOf).join('')}</div>` : ''}
+    ${PATTERNS.map((p, i) => p[0] === g ? `<section class="pat"><h3 lang="ja">${p[1]}</h3><p>${p[2]}</p><div class="wgrid one">${by('sent').filter(x => x.p === i).map(cellOf).join('')}</div></section>` : '').join('')}
+    <div class="sticky"><button class="main" data-act="fight" data-i="${g}">準備好了，開戰！</button></div>`);
+}
+
+/* ---------- 技能樹與修練 ---------- */
+function skills() {
+  B = null;
+  const j = job(), pts = points();
+  show('skillpage', `${head(`${jobInfo().zh}的技能`, 'map')}<p class="hint">技能點 <b>${pts}</b>・學新招花 1 點，要先通過修練（5 題答對 4 題）。學會後可以再花點數強化，每次威力 +12%，最多兩次。</p>
+    <div class="tree">${jobInfo().skills.map((x, i) => {
+      const s = SKILLS[x.id], has = j.skills.includes(x.id), u = j.up[x.id] || 0, ok = canLearn(x.id);
+      const btn = has ? (u < 2 ? `<button data-act="boost" data-k="${x.id}" ${pts ? '' : 'disabled'}>強化 ${'◆'.repeat(u)}${'◇'.repeat(2 - u)}</button>` : '<p class="ok">強化 ◆◆</p>')
+        : `<button class="main" data-act="train" data-k="${x.id}" ${ok && pts ? '' : 'disabled'}>${j.lv < s.lv ? `需 Lv ${s.lv}` : ok ? '修練' : '先學上一招'}</button>`;
+      return `<section class="sk ${has ? 'has' : ''} ${i === 0 || i === 7 ? 'wide' : ''}"><b lang="ja">${rb(s)}</b><small>${ja(costText(s))}${s.el ? `・${EL[s.el]}屬性` : ''}</small><p>${s.zh}</p>${btn}</section>`; }).join('')}</div>`);
+}
+async function train(k) {
+  const s = SKILLS[k], b = B = { train: k }, far = Math.max(0, S.clear.findLastIndex(Boolean)), recent = [];
+  let pool = ALL.filter(x => x.stage <= far && (rec(x.id)[3] || x.stage >= far - 1));
+  if (pool.length < 8) pool = ALL.filter(x => x.stage === 0);
+  show('train', `${head(`修練：${ja(s.jp)}`, 'skills')}<p class="hint" id="tn"></p><div id="panel"></div>`);
+  let ok = 0;
+  for (let n = 1; n <= 5; n++) {
+    $('#tn').textContent = `第 ${n} / 5 題・答對 ${ok}`;
+    const it = choose(pool, recent, far); recent.push(it.id);
+    const r = await ask($('#panel'), makeQ(it, false, S.job === 'mage'));
+    if (B !== b) return;
+    if (r.ok) ok++;
+  }
+  const j = job(), pass = ok >= 4;
+  if (pass && points() && canLearn(k)) j.skills = jobInfo().skills.map(x => x.id).filter(x => x === k || j.skills.includes(x));
+  save(); skills(); Snd.fx(pass ? 'win' : 'lose');
+  popup(`<h3>${pass ? `學會了 ${ja(s.jp)}（${ja(s.yomi)}）！` : '還差一點！'}</h3><p>答對 ${ok} / 5 題。${pass ? s.zh : '技能點沒有扣，可以馬上再試。'}</p><button class="main" data-act="close">好</button>`);
+}
+
+/* ---------- 職業切換 ---------- */
+const newJobLv = () => Math.max(1, Math.floor(Math.max(...Object.values(S.jobs).map(j => j.lv)) * .6));
+function jobs() {
+  show('jobpage', `${head('職業', 'map')}<p class="hint">各職業的等級和技能分開計算，日語進度、金幣和藥品共用。新職業會從目前最高等級的六成開始。</p>
+    ${Object.entries(JOBS).map(([k, j]) => { const mine = S.jobs[k]; return `<button class="stage" data-act="setjob" data-k="${k}" aria-pressed="${k === S.job}">${body({ sex: S.sex, job: k, w: S.gear[k].w, o: S.gear[k].o })}<span><b>${j.zh}</b><small>${mine ? `Lv ${mine.lv}・學會 ${mine.skills.length} / 8 招` : `還沒練過，從 Lv ${newJobLv()} 開始`}</small><small>${j.tip}</small></span></button>`; }).join('')}`);
+}
+function setJob(k) {
+  if (k === S.job) return map();
+  const fresh = !S.jobs[k];
+  if (fresh) S.jobs[k] = { lv: newJobLv(), xp: 0, up: {}, skills: [JOBS[k].skills[0].id] };
+  S.job = k; save(); map();
+  if (fresh) howTo(); else toast(`切換成${JOBS[k].zh}`);
+}
+
+/* ---------- 商店 ---------- */
+function shop() {
+  const g = gearOf(), ji = jobInfo(), y = window.scrollY;
+  const line = (t, names, what) => names.map(([jp, zh], i) => {
+    const has = i <= g[t + 'o'], on = g[t] === i, next = i === g[t + 'o'] + 1, cost = PRICE[t][i];
+    return `<section class="sk ${on ? 'has' : ''} good">${Art.icon(Art.hero({ ...look(), [t]: i }), t === 'w' ? (S.job === 'taichi' ? '78 78 44 44' : '80 6 80 110') : '14 60 96 92')}<div><b lang="ja">${jp}</b><small>${zh}・${i ? `${what} +${TIER[i] * 100}%` : '基本裝備'}</small></div>${on ? '<em>使用中</em>' : has ? `<button data-act="wear" data-k="${t}" data-i="${i}">換上</button>` : `<button class="main" data-act="buy" data-k="${t}" data-i="${i}" ${next && S.gold >= cost ? '' : 'disabled'}>${next ? `${cost} 金` : '先買上一階'}</button>`}</section>`;
+  }).join('');
+  show('shop', `${head('商店', 'map')}<div class="me">${body()}<div><b>金幣 ${S.gold}</b><small>${ji.zh}　體力 ${myHp()}　攻擊 ${Math.round(myAtk())}</small></div></div>
+    <h3>武器</h3>${line('w', ji.weapons, '攻擊')}<h3>服裝</h3>${line('o', ji.outfits, '體力')}
+    <h3>藥品（戰鬥中每回合可以喝一瓶）</h3>${POTIONS.map((p, i) => `<section class="sk"><div><b lang="ja">${rb(p)}</b><small>${p.zh}・持有 ${S.pot[i]} / ${POT_MAX}</small></div><button class="main" data-act="potion" data-i="${i}" ${S.gold >= p.price && S.pot[i] < POT_MAX ? '' : 'disabled'}>${p.price} 金</button></section>`).join('')}`);
+  return y;
+}
+const reshop = () => { const y = window.scrollY; save(); shop(); window.scrollTo(0, y); };
+
+/* ---------- 圖鑑、設定、存檔碼 ---------- */
+const BOOK = [['平假名', x => x.type === 'kana' && x.script === 'h'], ['片假名', x => x.type === 'kana' && x.script === 'k'], ['單字', x => x.type === 'word'], ['句型', x => x.type === 'sent']];
+function book(t = 0) {
+  const list = ALL.filter(BOOK[t][1]), known = list.filter(x => rec(x.id)[0] >= 3).length;
+  const cell = x => {
+    const r = rec(x.id), seen = r[3] || isOpen(x.stage);
+    return `<button class="m${r[0]}" ${seen ? `data-act="say" data-id="${x.id}"` : 'disabled'}>${seen ? full(x) : '<span class="kana">？</span><b>—</b>'}<i role="img" aria-label="熟練度 ${r[0]}">${'●'.repeat(r[0])}${'○'.repeat(5 - r[0])}</i></button>`;
+  };
+  show('book', `${head('圖鑑', 'map')}<div class="zones">${BOOK.map(([n], i) => `<button data-act="book" data-i="${i}" aria-pressed="${i === t}">${n}</button>`).join('')}</div>
+    <p class="hint">記熟 ${known} / ${list.length}。圓點是熟練度，隔一段時間再答對才會上升，這樣記得最牢。</p>
+    <div class="${t < 2 ? 'kgrid' : t === 3 ? 'wgrid one' : 'wgrid'}">${list.map(cell).join('')}</div>`);
+}
+function settings() {
+  const row = (k, n, d) => `<button class="sw" role="switch" aria-checked="${DB.set[k]}" data-act="toggle" data-k="${k}"><span><b>${n}</b><small>${d}</small></span><i></i></button>`;
+  popup(`<h3>設定</h3>${row('music', '音樂', '和風背景音樂')}${row('sfx', '音效', '打擊和提示音')}${row('voice', '日語發音', Snd.hasClips ? '單字和句子的日語語音' : Snd.hasVoice() ? '使用裝置內建的日語語音' : '找不到語音檔，這台裝置也沒有日語語音')}${row('relax', '悠閒模式', '取消限時，也沒有快答爆擊')}
+    ${S ? '<button data-act="howto">目前職業的打法</button><button data-act="export">匯出存檔碼</button>' : ''}<p class="hint">日語語音　VOICEVOX:九州そら</p><button class="main" data-act="close">關閉</button>`);
+}
+function exportCode(s) {
+  popup(`<h3>存檔碼</h3><p>把這串文字存起來。在別的裝置按「匯入」貼上，就能接著玩。</p><textarea readonly rows="5" id="code" aria-label="存檔碼">${toCode(s)}</textarea><div class="row"><button data-act="close">關閉</button><button class="main" data-act="copy">複製</button></div>`);
+}
+function importCode(i) {
+  popup(`<h3>匯入存檔碼</h3><textarea rows="5" id="code" placeholder="貼上 KQ1. 開頭的文字" aria-label="存檔碼"></textarea><p class="ng" id="err" role="alert"></p><div class="row"><button data-act="close">取消</button><button class="main" data-act="doimport" data-i="${i}">匯入</button></div>`);
+}
+
+/* ---------- 操作 ---------- */
+const ACT = {
+  title, map: () => map(), skills, settings, exam, shop, jobs, howto: howTo, close: closePopup, begin,
+  book: d => book(+d.i || 0), zone: d => { zone = +d.i; map(); },
+  create: d => { slot = +d.i; draft = { sex: 'm', job: 'taichi', name: '', kana: '' }; create(); },
+  draft: d => { draft.name = $('#name').value; draft[d.k] = d.v; const y = window.scrollY; create(); window.scrollTo(0, y); },
+  load: d => { slot = +d.i; S = DB.slots[slot]; zone = Math.min(4, Math.floor(Math.max(0, S.clear.findLastIndex(Boolean) + 1) / 6)); map(); idleCheck(); },
+  setjob: d => setJob(d.k),
+  boost: d => { const j = job(); if (points() && j.skills.includes(d.k) && (j.up[d.k] || 0) < 2) { j.up[d.k] = (j.up[d.k] || 0) + 1; const y = window.scrollY; save(); skills(); window.scrollTo(0, y); } },
+  buy: d => { const g = gearOf(), i = +d.i, c = PRICE[d.k][i]; if (i === g[d.k + 'o'] + 1 && S.gold >= c) { S.gold -= c; g[d.k + 'o'] = i; g[d.k] = i; reshop(); Snd.fx('win'); } },
+  wear: d => { const g = gearOf(); if (+d.i <= g[d.k + 'o']) { g[d.k] = +d.i; reshop(); } },
+  potion: d => { const p = POTIONS[d.i]; if (S.gold >= p.price && S.pot[d.i] < POT_MAX) { S.gold -= p.price; S.pot[d.i]++; reshop(); } },
+  slotmenu: d => popup(`<h3>${esc(DB.slots[d.i].name)}</h3><button data-act="exportslot" data-i="${d.i}">匯出存檔碼</button><button class="danger" data-act="del" data-i="${d.i}">刪除存檔</button><button data-act="close">取消</button>`),
+  exportslot: d => exportCode(DB.slots[d.i]), export: () => exportCode(S), import: d => importCode(d.i),
+  del: d => confirmBox(`確定要刪除「${esc(DB.slots[d.i].name)}」嗎？刪除後無法復原。`, '刪除', () => { DB.slots[d.i] = null; save(); title(); }),
+  doimport: d => {
+    const s = fromCode($('#code').value);
+    if (!s) { $('#err').textContent = '存檔碼不完整或有誤，請重新複製一次。'; return; }
+    DB.slots[d.i] = s; save(); closePopup(); title(); toast('匯入完成');
+  },
+  copy: async () => { const c = $('#code'); c.select(); try { await navigator.clipboard.writeText(c.value); toast('已複製'); } catch (e) { toast(document.execCommand('copy') ? '已複製' : '請長按文字自行複製'); } },
+  toggle: (d, el) => { DB.set[d.k] = !DB.set[d.k]; el.setAttribute('aria-checked', DB.set[d.k]); if (d.k === 'voice') Snd.hush(); save(); },
+  say: d => Snd.say(ITEMS[d.id]),
+  stage: d => lesson(+d.i), fight: d => battle(+d.i), revenge: () => grudges().length ? battle(-1) : map(), train: d => train(d.k),
+  flee: () => confirmBox('要離開這場戰鬥嗎？學到的熟練度會保留，但沒有獎勵。', '離開', () => { save(); map(); }),
+};
+document.addEventListener('click', e => {
+  Snd.start();
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  if (b.dataset.act !== 'say') Snd.fx('tap');
+  ACT[b.dataset.act](b.dataset, b);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !modal.hidden) return closePopup();
+  if (!modal.hidden || e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (/^[1-8]$/.test(e.key)) ($(`[data-o="${e.key - 1}"]`) || $$('.skills [data-k]')[e.key - 1])?.click();
+  if (e.key === 'Backspace') $('[data-del]')?.click();
+});
+// 手機常把分頁留在背景，回到地圖時也結算離線修練
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S && modal.hidden && app.className === 'map') idleCheck(); });
+title();

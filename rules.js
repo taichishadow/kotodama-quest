@@ -1,0 +1,118 @@
+'use strict';
+// 職業、招式、裝備、關卡與數值。調難度改這裡。
+const MAX_LV = 30, RES_MAX = 5;
+const maxHp = lv => 60 + 10 * (lv - 1), atkOf = lv => 10 + 3 * (lv - 1), xpNeed = lv => 30 * lv;
+const TIER = [0, .12, .25]; // 第 1、2、3 階裝備的加成
+const EL = { fire: '火', water: '水', bolt: '雷' };
+
+// 招式依序是：根、左1、右1、左2、右2、左3、右3、奧義。左右兩條路線各自往下學。
+// power 威力；hits 連擊；all 耗盡全部資源並乘上數量；heal 回復比例；charge 下一擊倍率；
+// guard 下次受傷減半且作答時間 +4 秒；weaken 敵人兩回合攻擊力下降；el 屬性
+const JOBS = {
+  taichi: {
+    zh: '太極武術家', jp: '太極拳士', res: '氣', start: 0, tip: '格擋累積「氣」，借力反擊',
+    how: '<b>格擋</b>會反擊並累積氣，2.5 秒內答對更強。存夠氣再放大招。',
+    skills: [
+      { id: 'suishu', jp: '推手', yomi: 'すいしゅ', cost: 0, lv: 1, zh: '貼身黏住，再近身一推', power: 1 },
+      { id: 'unshu', jp: '雲手', yomi: 'うんしゅ', cost: 1, lv: 2, zh: '攻擊並回復 20% 體力', power: .7, heal: .2 },
+      { id: 'tanben', jp: '単鞭', yomi: 'たんべん', cost: 2, lv: 3, zh: '二連擊，第二題限時', power: 1.3, hits: 2 },
+      { id: 'hakkei', jp: '発勁', yomi: 'はっけい', cost: 3, lv: 4, zh: '耗盡所有氣，越多越痛', power: .9, all: true },
+      { id: 'enshu', jp: '掩手肱捶', yomi: 'えんしゅこうすい', cost: 2, lv: 6, zh: '纏絲一拳，單發重擊', power: 2.5 },
+      { id: 'hakkaku', jp: '白鶴亮翅', yomi: 'はっかくりょうし', cost: 1, lv: 8, zh: '護身：下次受傷減半、反擊三倍', power: .8, guard: true },
+      { id: 'kongo', jp: '金剛搗碓', yomi: 'こんごうとうたい', cost: 3, lv: 10, zh: '震地，敵人兩回合變弱', power: 2.9, weaken: true },
+      { id: 'inyo', jp: '陰陽', yomi: 'いんよう', cost: 5, lv: 13, zh: '奧義：重創並回復 30% 體力', power: 5.2, heal: .3 },
+    ],
+    weapons: [['布の腕輪', '布手環'], ['翡翠の腕輪', '翡翠手環'], ['龍の籠手', '龍之護手']],
+    outfits: [['白い道着', '白色練功服'], ['黒い道着', '黑色練功服'], ['紅い長衣', '紅色長衣']],
+  },
+  samurai: {
+    zh: '日本武士', jp: '侍', res: '剣気', start: 0, tip: '連續答對累積剣気，一擊必殺',
+    how: '<b>每答對一題</b>剣気 +1，也讓攻擊更強；<b>答錯就歸零</b>。用「構え」蓄力，再一刀決勝負。',
+    skills: [
+      { id: 'kesa', jp: '袈裟斬り', yomi: 'けさぎり', cost: 0, lv: 1, zh: '斜劈一刀', power: 1 },
+      { id: 'kamae', jp: '構え', yomi: 'かまえ', cost: 0, lv: 2, zh: '蓄力：下一擊威力 2.4 倍', power: 0, charge: 2.4 },
+      { id: 'tsuki', jp: '突き', yomi: 'つき', cost: 1, lv: 3, zh: '瞬間突刺', power: 1.6 },
+      { id: 'mikiri', jp: '見切り', yomi: 'みきり', cost: 1, lv: 4, zh: '閃身一斬，下次受傷減半', power: .9, guard: true },
+      { id: 'tsubame', jp: '燕返し', yomi: 'つばめがえし', cost: 2, lv: 6, zh: '二連斬，第二題限時', power: 1.25, hits: 2 },
+      { id: 'tsukikage', jp: '月影', yomi: 'つきかげ', cost: 2, lv: 8, zh: '月下一斬，回復 20% 體力', power: 1.6, heal: .2 },
+      { id: 'midare', jp: '乱れ桜', yomi: 'みだれざくら', cost: 3, lv: 10, zh: '三連斬，後兩題限時', power: 1.1, hits: 3 },
+      { id: 'iai', jp: '居合斬り', yomi: 'いあいぎり', cost: 3, lv: 13, zh: '奧義：耗盡剣気的一閃', power: 1, all: true },
+    ],
+    weapons: [['木刀', '木刀'], ['打刀', '打刀'], ['妖刀・村雨', '妖刀村雨']],
+    outfits: [['藍の着物', '靛藍和服'], ['臙脂の着物', '胭脂和服'], ['白銀の羽織', '白銀羽織']],
+  },
+  mage: {
+    zh: '魔法師', jp: '魔法使い', res: '魔力', start: 2, tip: '火、水、雷，打中弱點更痛',
+    how: '看準敵人的<b>弱點屬性</b>，威力 1.4 倍。你常會遇到<b>排列假名</b>的題目，那是咒文，答對再多 15%。火の玉答對會回復魔力。',
+    skills: [
+      { id: 'hinotama', jp: '火の玉', yomi: 'ひのたま', cost: 0, lv: 1, zh: '火球，答對回復 1 魔力', power: 1, el: 'fire' },
+      { id: 'mizunoya', jp: '水の矢', yomi: 'みずのや', cost: 1, lv: 2, zh: '三支水箭', power: 1.3, el: 'water' },
+      { id: 'ikazuchi', jp: '雷', yomi: 'いかずち', cost: 1, lv: 3, zh: '召喚落雷', power: 1.3, el: 'bolt' },
+      { id: 'iyashi', jp: '癒やし', yomi: 'いやし', cost: 2, lv: 4, zh: '回復 45% 體力', power: 0, heal: .45 },
+      { id: 'kaen', jp: '火炎嵐', yomi: 'かえんあらし', cost: 2, lv: 6, zh: '火焰二連擊，第二題限時', power: 1, hits: 2, el: 'fire' },
+      { id: 'koori', jp: '氷の壁', yomi: 'こおりのかべ', cost: 1, lv: 8, zh: '冰牆護身，下次受傷減半', power: .9, guard: true, el: 'water' },
+      { id: 'inazuma', jp: '稲妻', yomi: 'いなずま', cost: 3, lv: 10, zh: '雷擊，敵人兩回合變弱', power: 2, weaken: true, el: 'bolt' },
+      { id: 'ryusei', jp: '流星', yomi: 'りゅうせい', cost: 3, lv: 13, zh: '奧義：耗盡魔力召喚流星', power: .95, all: true },
+    ],
+    weapons: [['木の杖', '木杖'], ['月の杖', '月之杖'], ['星の杖', '星之杖']],
+    outfits: [['紫のローブ', '紫色長袍'], ['碧のローブ', '碧色長袍'], ['星空のローブ', '星空長袍']],
+  },
+};
+const SKILLS = {};
+for (const j in JOBS) JOBS[j].skills.forEach((s, i) => { SKILLS[s.id] = { ...s, job: j, need: i < 1 ? [] : i < 3 ? [JOBS[j].skills[0].id] : i < 7 ? [JOBS[j].skills[i - 2].id] : [JOBS[j].skills[5].id, JOBS[j].skills[6].id] }; });
+
+const PRICE = { w: [0, 350, 1200], o: [0, 300, 1000] };
+const POTIONS = [
+  { jp: '薬草', yomi: 'やくそう', zh: '回復 40% 體力', price: 30 },
+  { jp: '霊薬', yomi: 'れいやく', zh: '招式資源 +3', price: 50 },
+];
+const POT_MAX = 9;
+
+const ZONES = [
+  { jp: 'ひらがなの里', zh: '平假名之里', sub: '平假名', bg: 'street' },
+  { jp: 'カタカナの港', zh: '片假名之港', sub: '片假名與拗音', bg: 'sea' },
+  { jp: '雪の村', zh: '雪之村', sub: '生活單字', bg: 'snow' },
+  { jp: '狐の城', zh: '狐之城', sub: '動詞與形容詞', bg: 'castle' },
+  { jp: '言霊の塔', zh: '言靈之塔', sub: '基礎句型', bg: 'tower' },
+];
+// [圖, 名字, 讀音, 中文, 弱點, 抗性, 內容, 台詞, 背景, 換色]
+const FOES = [
+  ['chochin', '提灯お化け', 'ちょうちんおばけ', '燈籠妖怪', 'water', 'fire', 'あ行・か行', '「あ」到「こ」的文字，是我吃掉的！', 'street'],
+  ['kasa', 'から傘', 'からかさ', '雨傘妖怪', 'fire', 'water', 'さ行・た行', '下雨天，文字都被沖走囉～', 'street'],
+  ['neko', '化け猫', 'ばけねこ', '貓妖', 'water', 'bolt', 'な行・は行', '喵！這些字是我的玩具。', 'forest'],
+  ['kappa', '河童', 'かっぱ', '河童', 'bolt', 'water', 'ま行・や行・ら行', '想要文字？先跟我比相撲！', 'forest'],
+  ['kozo', '一つ目小僧', 'ひとつめこぞう', '獨眼小和尚', 'fire', 'bolt', 'わ行・濁音・半濁音', '嘿嘿，加兩點、加圈圈，你分得出來嗎？', 'temple'],
+  ['tengu', '天狗', 'てんぐ', '天狗', 'bolt', 'fire', '平假名總複習', '人類，把平假名全部答對，我就把言靈還你！', 'temple', null, '大旋風'],
+  ['onibi', '鬼火', 'おにび', '鬼火', 'water', 'fire', 'ア行・カ行・サ行', '燒掉！片假名通通燒掉！', 'sea'],
+  ['momen', '一反木綿', 'いったんもめん', '飛布妖怪', 'fire', 'water', 'タ行・ナ行・ハ行', '輕飄飄～字也輕飄飄～', 'sea'],
+  ['kabe', '塗り壁', 'ぬりかべ', '牆壁妖怪', 'water', 'bolt', 'マ行・ヤ行・ラ行・ワ行', '此路……不通……', 'sea'],
+  ['chagama', '分福茶釜', 'ぶんぶくちゃがま', '茶壺狸貓', 'bolt', 'fire', '片假名濁音・半濁音', '咕嚕咕嚕，字都煮成茶了！', 'sea'],
+  ['umi', '海坊主', 'うみぼうず', '海和尚', 'bolt', 'water', '拗音・促音', '小小的 ゃゅょ，你看得清楚嗎？', 'sea'],
+  ['oni', '赤鬼', 'あかおに', '赤鬼', 'water', 'fire', '片假名總複習', '哇哈哈！用我的鐵棒考考你！', 'sea', null, '鐵棒連打'],
+  ['daruma', '達磨', 'だるま', '達磨', 'fire', 'water', '學過的詞換上漢字', '七顛八起！漢字來了！', 'snow'],
+  ['tanuki', '豆狸', 'まめだぬき', '狸貓', 'bolt', 'water', '人與家', '我變我變我變變變！', 'snow'],
+  ['fox', '管狐', 'くだぎつね', '管狐', 'water', 'fire', '場所', '想去哪裡？我帶你迷路～', 'snow'],
+  ['warashi', '座敷童子', 'ざしきわらし', '座敷童子', 'fire', 'bolt', '時間', '昨天、今天、明天，都陪我玩！', 'snow'],
+  ['onibi', '狐火', 'きつねび', '狐火', 'bolt', 'fire', '吃的與物品', '冷冷的火，也會燙喔。', 'snow', { '#ff8a3c': '#58b8e8', '#ffd35a': '#d4f4ff', '#e4572e': '#3a7cc0' }],
+  ['yuki', '雪女', 'ゆきおんな', '雪女', 'fire', 'water', '生活單字總複習', '把你的話語，全都凍起來……', 'snow', null, '暴風雪'],
+  ['neko', '猫又', 'ねこまた', '貓又', 'bolt', 'fire', '動詞（一）', '活了一百年，動詞我最熟。', 'castle', { '#fbf3e4': '#4b4562', '#eee3d2': '#4b4562', '#e58a3a': '#8f7fc0', '#4a4058': '#2e2942' }],
+  ['kasa', '骨傘', 'ほねからかさ', '骨傘', 'fire', 'bolt', '動詞（二）', '喀啦喀啦，動起來！', 'castle', { '#7d5ba6': '#b8453a', '#573a7d': '#7d2620' }],
+  ['fox', '白狐', 'びゃっこ', '白狐', 'bolt', 'water', '形容詞（一）', '大的？小的？別看走眼了。', 'castle', { '#e8903f': '#f4f1fa', '#b8622a': '#b9a8d8' }],
+  ['karasu', '烏天狗', 'からすてんぐ', '烏鴉天狗', 'bolt', 'fire', '形容詞（二）', '嘎！困難的，還是簡單的？', 'castle'],
+  ['chochin', '青行灯', 'あおあんどん', '青燈妖怪', 'water', 'bolt', '數字與方位', '數到一百，我就會出現……', 'castle', { '#f28a3c': '#5aa7d6', '#c9602a': '#2f6f9f' }],
+  ['kyubi', '九尾の狐', 'きゅうびのきつね', '九尾狐', 'water', 'fire', '動詞與形容詞總複習', '九條尾巴，九道難題。', 'castle', null, '九尾狐火'],
+  ['daruma', '黒達磨', 'くろだるま', '黑達磨', 'bolt', 'fire', 'は・の・ですか', '單字會了，句子呢？', 'tower', { '#d5382f': '#3d3654', '#a32620': '#262038' }],
+  ['kappa', '水虎', 'すいこ', '水虎', 'bolt', 'water', 'あります・います・を', '在這裡的，是誰呢？', 'tower', { '#7cc576': '#5b9fd0', '#6fb86a': '#4f8fc0', '#2f5a3d': '#26466b' }],
+  ['kozo', '大入道', 'おおにゅうどう', '大入道', 'fire', 'bolt', 'へ・に・で', '你要去哪裡？怎麼去？', 'tower', { '#54618f': '#7a3b4a', '#4a7bc8': '#c84a4a' }],
+  ['momen', '黒い反物', 'くろいたんもの', '黑布妖怪', 'fire', 'water', '形容詞・好き・たい', '說說看，你想要什麼？', 'tower', { '#fdfaf0': '#5a4f7c', '#d8cfb8': '#3b3358' }],
+  ['oni', '青鬼', 'あおおに', '青鬼', 'fire', 'water', '過去・否定・てください', '過去的事，你說得出來嗎？', 'tower', { '#d8433a': '#3f74c4', '#a82c26': '#294f8c' }],
+  ['koto', '言喰い', 'ことくい', '噬言之龍', 'bolt', 'fire', '最終決戰', '所有的言靈……都是我的……', 'tower', null, '噬言咆哮'],
+];
+// 第一區的數值是手調的；之後依「建議等級」推算
+const TUNED = [[42, 12], [64, 15], [105, 18], [120, 21], [175, 22], [540, 22]];
+const STAGES = FOES.map(([foe, jp, yomi, zh, weak, resist, label, say, bg, tint, heavy], g) => {
+  const zone = Math.floor(g / 6), n = g % 6, boss = n === 5, lv = Math.min(MAX_LV, g + 1);
+  const hp = g < 6 ? TUNED[g][0] : Math.round(atkOf(lv) * (boss ? 24 + zone * 3 : 8 + zone * .7 + n * .5));
+  const atk = g < 6 ? TUNED[g][1] : Math.round(maxHp(lv) * (boss ? .2 : .19));
+  return { g, zone, n, foe, jp, yomi, zh, weak, resist, label, say, bg, tint, heavy, boss, hp, atk, lv, xp: Math.round(30 * (g + 1) * (boss ? 1.33 : 1)), gold: g < 6 ? [20, 30, 40, 50, 60, 150][g] : boss ? 150 + zone * 50 : 50 + g * 4 };
+});

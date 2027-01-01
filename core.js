@@ -1,0 +1,113 @@
+'use strict';
+// 共用工具、存檔、間隔複習
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"'`]/g, c => `&#${c.charCodeAt(0)};`);
+const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ja = (t, c = '') => `<span lang="ja" class="${c}">${t}</span>`;
+const rb = o => `<ruby>${o.jp}<rt>${o.yomi}</rt></ruby>`;
+let SPEED = 1; // 測試時調小，讓動畫等待變短
+
+/* ---------- 存檔 ---------- */
+const KEY = 'kotodama-quest', DAY = 864e5, HOUR = 36e5;
+const num = (v, lo, hi, d) => Math.floor(Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+const own = (o, k) => o && typeof o === 'object' && Object.hasOwn(o, k) ? o[k] : undefined;
+// 讀進來的存檔一律重新整理過：壞掉或被改過的內容不會弄壞遊戲，舊版存檔也會補上新欄位
+function cleanSlot(o) {
+  if (!o || typeof o !== 'object' || o.v !== 1) return null;
+  const items = {}, jobs = {}, gear = {};
+  for (const id in ITEMS) {
+    const a = own(o.items, id);
+    if (Array.isArray(a)) items[id] = [num(a[0], 0, 5, 0), num(a[1], 0, 1e14, 0), num(a[2], 0, 9, 0), num(a[3], 0, 1e6, 0)];
+  }
+  const job = own(JOBS, o.job) ? o.job : 'taichi';
+  for (const k in JOBS) {
+    const j = own(o.jobs, k);
+    if (!j && k !== job) continue; // 沒練過的職業不建立資料
+    const mine = JOBS[k].skills.map(s => s.id), up = {};
+    for (const id of mine) { const n = num(own(j?.up, id), 0, 2, 0); if (n) up[id] = n; }
+    jobs[k] = { lv: num(j?.lv, 1, MAX_LV, 1), xp: num(j?.xp, 0, 1e6, 0), up, skills: mine.filter((id, i) => i === 0 || (Array.isArray(j?.skills) && j.skills.includes(id))) };
+  }
+  for (const k in JOBS) {
+    const g = own(o.gear, k) || {};
+    gear[k] = { wo: num(g.wo, 0, 2, 0), oo: num(g.oo, 0, 2, 0) }; // 買到第幾階
+    gear[k].w = num(g.w, 0, gear[k].wo, 0); gear[k].o = num(g.o, 0, gear[k].oo, 0); // 正在用第幾階
+  }
+  return {
+    v: 1, name: String(o.name || '旅人').slice(0, 10), sex: o.sex === 'f' ? 'f' : 'm', job, jobs, gear,
+    pot: [0, 1].map(i => num(o.pot?.[i], 0, POT_MAX, i ? 0 : 2)), gold: num(o.gold, 0, 1e9, 0), items,
+    clear: STAGES.map((_, i) => num(o.clear?.[i], 0, 3, 0)), ts: num(o.ts, 0, 1e14, 0),
+  };
+}
+const DB = { slots: [null, null, null], set: { music: true, sfx: true, voice: true, relax: false } };
+let saveOk = true;
+try {
+  const d = JSON.parse(localStorage.getItem(KEY)) || {};
+  DB.slots = [0, 1, 2].map(i => cleanSlot(d.slots?.[i]));
+  for (const k in DB.set) if (typeof d.set?.[k] === 'boolean') DB.set[k] = d.set[k];
+} catch (e) { /* 沒有存檔或讀不到，從頭開始 */ }
+let S = null, slot = -1;
+function save() {
+  if (S) S.ts = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); saveOk = true; }
+  catch (e) { if (saveOk) toast('這個瀏覽器無法存檔，請記得匯出存檔碼'); saveOk = false; }
+}
+const sum = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+function toCode(s) {
+  let t = ''; for (const c of new TextEncoder().encode(JSON.stringify(s))) t += String.fromCharCode(c);
+  const b = btoa(t);
+  return `KQ1.${sum(b)}.${b}`;
+}
+function fromCode(t) {
+  try {
+    const [h, c, b] = t.replace(/\s+/g, '').split('.');
+    if (h !== 'KQ1' || sum(b) !== c) return null;
+    return cleanSlot(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b), x => x.charCodeAt(0)))));
+  } catch (e) { return null; }
+}
+
+/* ---------- 角色 ---------- */
+const job = () => S.jobs[S.job], jobInfo = () => JOBS[S.job];
+const gearOf = () => S.gear[S.job];
+const look = (s = S) => ({ sex: s.sex, job: s.job, w: s.gear[s.job].w, o: s.gear[s.job].o });
+const myHp = () => Math.round(maxHp(job().lv) * (1 + TIER[gearOf().o]));
+const myAtk = () => atkOf(job().lv) * (1 + TIER[gearOf().w]);
+// 每升一級得 1 技能點；學招和強化各花 1 點
+const points = (j = job()) => Math.max(0, j.lv - 1 - (j.skills.length - 1) - Object.values(j.up).reduce((a, b) => a + b, 0));
+const canLearn = id => { const s = SKILLS[id], j = job(); return !j.skills.includes(id) && j.lv >= s.lv && (!s.need.length || s.need.some(n => j.skills.includes(n))); };
+function gainXp(n) {
+  const j = job(), old = j.lv;
+  j.xp += n;
+  while (j.lv < MAX_LV && j.xp >= xpNeed(j.lv)) { j.xp -= xpNeed(j.lv); j.lv++; }
+  if (j.lv === MAX_LV) j.xp = Math.min(j.xp, xpNeed(MAX_LV));
+  return j.lv - old;
+}
+const cleared = () => S.clear.filter(Boolean).length;
+const isOpen = g => g === 0 || S.clear[g - 1] > 0 || S.clear[g] > 0;
+// 離線修練：最多 8 小時，只有金幣和少量經驗，不影響日語熟練度
+function idleGain(now = Date.now()) {
+  const h = Math.min(8, (now - S.ts) / HOUR);
+  if (!S.ts || h < .1) return null;
+  return { h, gold: Math.round(h * (8 + cleared() * 2)), xp: Math.round(h * .05 * xpNeed(job().lv)) };
+}
+
+/* ---------- 間隔複習 ---------- */
+const GAP = [0, 10 * 6e4, DAY, 3 * DAY, 7 * DAY, 14 * DAY];
+const rec = id => S.items[id] || [0, 0, 0, 0]; // [熟練度, 下次複習時間, 答錯累積, 看過幾次]
+function grade(it, ok) {
+  const r = [...rec(it.id)], now = Date.now();
+  r[3]++;
+  if (ok) { if (r[1] <= now) { r[0] = Math.min(5, r[0] + 1); r[1] = now + GAP[r[0]]; } }
+  else { r[0] = Math.max(0, r[0] - 2); r[1] = now; r[2] = Math.min(9, r[2] + 1); }
+  S.items[it.id] = r;
+}
+const grudges = () => ALL.filter(i => rec(i.id)[2] >= 2);
+const isDue = i => { const r = rec(i.id); return r[3] > 0 && r[1] <= Date.now(); };
+function choose(pool, recent, stage) {
+  const now = Date.now();
+  let p = pool.filter(i => !recent.includes(i.id));
+  if (!p.length) p = pool;
+  const w = p.map(i => { const r = rec(i.id); return (r[3] === 0 || r[1] <= now ? 4 : r[0] < 2 ? 2 : .6) * (i.stage === stage ? 2.5 : 1) + r[2] * 2; });
+  let x = Math.random() * w.reduce((a, b) => a + b, 0);
+  return p[w.findIndex(v => (x -= v) < 0)] || p[0];
+}
