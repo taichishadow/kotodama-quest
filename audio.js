@@ -66,11 +66,27 @@ const Snd = (() => {
     hush();
     const spare = () => voice ? speak(it.jp) : fail?.();
     if (!clips[it.id]) return spare();
-    clip.onerror = () => { clip.onerror = null; spare(); };
-    clip.src = `voice/${clips[it.id]}.mp3`;
-    clip.play().catch(() => {}); // 檔案壞掉由 onerror 處理；被瀏覽器擋下時可以再按一次
+    const f = clips[it.id], my = ++turn;
+    const play = left => {
+      clip.onerror = () => { clip.onerror = null; left ? setTimeout(() => my === turn && play(left - 1), 300) : spare(); };
+      clip.src = blobs[f] || url(f);
+      clip.play().catch(() => {}); // 檔案壞掉由 onerror 處理；被瀏覽器擋下時可以再按一次
+    };
+    play(1);
   }
-  const hush = () => { clip.onerror = null; clip.pause(); synth?.cancel(); };
+  // 先把會用到的語音載好，點下去才能馬上出聲；越晚要求的越先載
+  const blobs = {}, url = f => `voice/${f}.mp3`, tried = {};
+  let turn = 0, queue = [], active = 0;
+  function load(items) {
+    if (!on('voice') || !/^http/.test(location.protocol)) return;
+    queue = [...new Set([...items.map(x => clips[x.id]), ...queue])].filter(f => f && !blobs[f] && !(tried[f] > 2));
+    while (active < 4 && queue.length) fetchOne(queue.shift());
+  }
+  function fetchOne(f) {
+    active++; tried[f] = (tried[f] || 0) + 1;
+    fetch(url(f)).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { blobs[f] ||= URL.createObjectURL(b); }).catch(() => queue.unshift(f)).finally(() => { active--; load([]); });
+  }
+  const hush = () => { turn++; clip.onerror = null; clip.pause(); synth?.cancel(); };
   const busy = () => !clip.paused && !clip.ended || !!synth?.speaking;
   function speak(text) {
     // 單一假名改用片假名送出，避免「は」被唸成助詞 wa
@@ -81,5 +97,5 @@ const Snd = (() => {
     synth.speak(u);
   }
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); if (document.hidden) hush(); });
-  return { start, fx, say, canSpeak, hasClips, hasVoice: () => !!voice, hush, busy };
+  return { start, fx, say, canSpeak, hasClips, hasVoice: () => !!voice, hush, busy, load };
 })();

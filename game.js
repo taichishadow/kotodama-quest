@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.3<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.3.1<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 let draft = {};
 function create() {
@@ -49,6 +49,7 @@ function begin() {
 /* ---------- 五十音測驗：20 題答對 18 題，直接到單字區 ---------- */
 async function exam() {
   const b = B = { exam: true }, kana = ALL.filter(x => x.type === 'kana'), part = s => shuffle(kana.filter(x => x.script === s)).slice(0, 10), list = shuffle([...part('h'), ...part('k')]);
+  Snd.load?.(list);
   show('train', `${head('五十音測驗', 'map')}<p class="hint" id="tn"></p><div id="panel"></div>`);
   let ok = 0;
   for (let n = 0; n < 20; n++) {
@@ -68,6 +69,7 @@ async function exam() {
 /* ---------- 地圖 ---------- */
 function map() {
   B = null;
+  if (!navigator.connection?.saveData) Snd.load?.(ALL.filter(x => isOpen(x.stage)).reverse());
   const j = job(), g = grudges(), due = ALL.filter(isDue).length, z = ZONES[zone], pts = points();
   show('map', `${head(z.zh, 'title')}
     <section class="me">${Art.icon(Art.hero(look()), FACE)}<div><b>${esc(S.name)}</b> ${jobInfo().zh} Lv ${j.lv}<div class="bar xp"><i style="width:${Math.min(100, j.xp / xpNeed(j.lv) * 100)}%"></i></div><small>金幣 ${S.gold}・待複習 ${due}</small></div></section>
@@ -92,6 +94,7 @@ function idleCheck() {
 function lesson(g) {
   const s = STAGES[g], here = ALL.filter(x => x.stage === g), by = t => here.filter(x => x.type === t);
   if (!here.length) return battle(g);
+  Snd.load?.(here);
   zone = s.zone;
   show('lesson', `${head(s.label, 'map')}<p class="hint">這一關的新內容。${Snd.canSpeak() ? '點一下可以聽發音。' : ''}</p>${NOTES[g] ? `<p class="up">${NOTES[g]}</p>` : ''}
     ${by('kana').length ? `<div class="kgrid">${by('kana').map(cellOf).join('')}</div>` : ''}${by('word').length ? `${by('kana').length ? '<h3>單字</h3>' : ''}<div class="wgrid">${by('word').map(cellOf).join('')}</div>` : ''}
