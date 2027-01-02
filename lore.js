@@ -128,7 +128,7 @@ function foe(g) {
   const s = foeOf(g), [jp, yomi, zh, story] = loreOf(g);
   profile(s.zh, s.say, `<div class="foe-head"><p class="foe-name" lang="ja">${rb(s)}</p><small>${g < 0 ? '由你常答錯的字變成' : `${ZONES[s.zone].zh}・${s.boss ? '頭目' : `第 ${s.n + 1} 關`}・${s.label}`}</small></div>
     <h3>招式預覽</h3><div class="mvs">${moveCard('data-act="strike"', { jp, yomi }, '一般攻擊', zh, 'wide')}${s.heavy ? `<button class="mvb wide" data-act="strike" data-h="1" aria-pressed="false"><b>${s.heavy}</b><small class="ng">頭目大招</small><span>先蓄力，再連續攻擊兩次</span></button>` : ''}</div>
-    <section class="story"><h3>背景故事</h3><p>${story}</p>${g < 0 ? '' : facts([['弱點', `${EL[s.weak]}屬性`], ['抵抗', `${EL[s.resist]}屬性`], ['當夥伴', `${PAL_TYPES[PAL_OF[g]].zh}型`]])}</section>${traitIntro(s)}`);
+    <section class="story"><h3>背景故事</h3><p>${story}</p>${g < 0 ? '' : facts([['棲息地', placeOf(s)], ['弱點', `${EL[s.weak]}屬性`], ['抵抗', `${EL[s.resist]}屬性`], ['當夥伴', `${PAL_TYPES[PAL_OF[g]].zh}型`]])}</section>${traitIntro(s)}`);
   setStage(s, look());
 }
 

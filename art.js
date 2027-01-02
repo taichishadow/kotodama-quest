@@ -40,11 +40,11 @@ const Art = {
   revenge: txt => `<g ${L}><path d="M18 140Q4 96 22 62 34 26 62 26t40 38q16 36 2 76-10-12-20 0-12-12-23 0-12-12-22 0-10-12-21 0Z" fill="#4b3b78"/></g>
     <circle cx="44" cy="62" r="8" fill="#ffe26a"/><circle cx="78" cy="62" r="8" fill="#ffe26a"/><circle cx="42" cy="63" r="3"/><circle cx="76" cy="63" r="3"/><path d="M34 48l16 7M88 48l-16 7" ${L}/>
     <text x="61" y="112" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" lang="ja">${txt}</text>`,
-  bg(kind) {
-    const [sky, fg, far] = BG[kind], g = 'sky' + kind;
-    return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
-      <rect width="360" height="260" fill="url(#${g})"/><circle cx="286" cy="48" r="24" fill="#fff3cf" opacity=".9"/>${far}
-      <path d="M0 186q180-14 360 0v74H0Z" fill="${fg}"/><ellipse cx="88" cy="236" rx="56" ry="9" fill="#000" opacity=".2"/><ellipse cx="268" cy="236" rx="60" ry="9" fill="#000" opacity=".2"/>`;
+  bg(kind, still) { // still：不畫飄動的天氣
+    const [sky, fg, far, { near = '', air: wind, moon = '#fff3cf' } = {}] = BG[kind], g = 'sky' + kind;
+    return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><svg width="360" height="260">
+      <rect width="360" height="260" fill="url(#${g})"/>${moon && `<circle cx="286" cy="48" r="24" fill="${moon}" opacity=".9"/>`}${far}
+      <path d="M0 186q180-14 360 0v74H0Z" fill="${fg}"/>${near}${wind && !still ? air(wind) : ''}<ellipse cx="88" cy="236" rx="56" ry="9" fill="#000" opacity=".2"/><ellipse cx="268" cy="236" rx="60" ry="9" fill="#000" opacity=".2"/></svg>`; // 內層的 svg 會把超出場景的部分裁掉
   },
   icon: (inner, box = '0 0 120 150') => `<svg viewBox="${box}" aria-hidden="true">${inner}</svg>`,
 };

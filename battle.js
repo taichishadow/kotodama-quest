@@ -18,9 +18,9 @@ function battle(g) { // g = -1 是復仇怪
       ${palScene(b.pal)}<g transform="translate(28 92)"><g id="p" class="idle">${Art.hero(look())}</g></g><g id="fx"></g></g></svg>
       <div class="hud"><div><b>${esc(S.name)}</b> <small>Lv ${lv}</small><div class="bar"><i id="php"></i></div><small id="phpt"></small><div id="qi" role="img"></div><small id="palpt"></small></div>
       <div><b lang="ja">${s.jp}</b><div class="bar foe"><i id="fhp"></i></div><small id="fhpt"></small>${s.weak ? `<small class="weak" id="weak">弱 ${EL[s.weak]}・抗 ${EL[s.resist]}</small>` : ''}<small id="trait"></small></div></div>
-      <button class="round flee" data-act="flee" aria-label="離開戰鬥">✕</button><p id="log" aria-live="polite"></p></div><div id="panel"></div>`);
+      <button class="round flee" data-act="flee" aria-label="離開戰鬥">✕</button><b class="arrive" aria-hidden="true">${placeOf(s)}</b><p id="log" aria-live="polite"></p></div><div id="panel"></div>`);
   hud(); log(s.say); enter(s.boss);
-  $('#panel').innerHTML = `<div class="intro"><p class="foe-name" lang="ja">${rb(s)}</p><p>${s.zh}${s.boss ? '（頭目）' : ''}出現了！</p>${traitIntro(s)}${s.lv > lv + 2 ? `<p class="warn">建議等級 ${s.lv}，你現在是 ${lv}</p>` : ''}<button class="main" id="goBtn">開始戰鬥</button></div>`;
+  $('#panel').innerHTML = `<div class="intro"><p class="foe-name" lang="ja">${rb(s)}</p><p>在<b>${placeOf(s)}</b>遇到了${s.zh}${s.boss ? '（頭目）' : ''}！</p>${traitIntro(s)}${s.lv > lv + 2 ? `<p class="warn">建議等級 ${s.lv}，你現在是 ${lv}</p>` : ''}<button class="main" id="goBtn">開始戰鬥</button></div>`;
   stand(look()); $('#goBtn').onclick = () => { Snd.fx('tap'); loop(b); };
   $('#goBtn').focus({ preventScroll: true });
 }

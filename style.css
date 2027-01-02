@@ -34,8 +34,22 @@ label{display:grid;gap:4px}input,textarea{width:100%;padding:10px 12px;border:2p
 .jobs{display:grid;gap:8px}.jobs button{display:flex;justify-content:space-between;align-items:center;gap:8px}
 /* 地圖 */
 .me{display:flex;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:10px 14px}.me svg{width:60px;height:60px}.me>div{flex:1;min-width:0}
-.stages{display:grid;gap:10px}.stage{display:flex;align-items:center;gap:14px;text-align:left;width:100%}.stage svg{width:66px;height:74px;flex:none}.stage span{display:grid}.stage b{font-size:1.15rem}.stage:disabled svg{filter:brightness(0);opacity:.5}
+.stage{display:flex;align-items:center;gap:14px;text-align:left;width:100%}.stage svg{width:66px;height:74px;flex:none}.stage span{display:grid}.stage b{font-size:1.15rem}.stage:disabled svg{filter:brightness(0);opacity:.5}
 .boss{border-color:var(--red)}.revenge{background:#3b2f63;border-color:#241b45;color:#fff}.revenge small{color:#d9d0f5}
+/* 冒險地圖 */
+.atlas{position:relative;margin:0 -16px -12px;aspect-ratio:360/640;container-type:inline-size;overflow:hidden}.atlas>svg{position:absolute;inset:0;width:100%;height:100%}
+.spot{position:absolute;transform:translateX(-50%);width:44%;padding:0;border:0;background:none;display:grid;justify-items:center;line-height:1.3}.spot:active:not(:disabled){transform:translateX(-50%) translateY(2px)}.spot:disabled{opacity:1}
+.pane{display:block;width:24.5cqw;height:24.5cqw;border-radius:50%;overflow:hidden;border:4px solid #fff8ea;box-shadow:0 0 0 2px #2b2440,0 5px 0 2px #2b244055;background:#232946}.pane>svg{display:block;width:100%;height:100%}.spot.boss .pane{border-color:var(--red)}.spot:disabled .pane>svg{filter:brightness(.12) saturate(.4)}
+.spot.now .pane{animation:here 1.6s ease-in-out infinite}@keyframes here{50%{box-shadow:0 0 0 2px #2b2440,0 0 0 8px #ffd94acc}}
+.spot em{position:absolute;top:-9px;font-style:normal;font-size:.76rem;background:#5b4030;color:#fff8ea;border-radius:6px;padding:1px 8px;white-space:nowrap}
+.tag{display:grid;justify-items:center;margin-top:-10px;position:relative;max-width:100%;background:#fff8eaf2;border:2px solid #2b2440;border-radius:12px;padding:1px 8px}.tag b{font-size:1rem;line-height:1.3}.tag small{font-size:.74rem;line-height:1.3}.tag .stars{color:#a87200}
+.sign{position:absolute;white-space:nowrap;transform:translateX(-50%);display:grid;padding:4px 12px;font-size:.78rem;line-height:1.3;background:#a8743f;border-color:#5b4030;border-radius:8px;color:#fff;z-index:1}.sign b{font-size:.95rem}.sign:active:not(:disabled){transform:translateX(-50%) translateY(2px)}.sign:disabled{opacity:1;background:#7a7488;border-color:#565066}
+.walker{position:absolute;width:17cqw;transform:translate(-50%,-90%);pointer-events:none;z-index:2;scroll-margin:110px;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff)}.walker svg{display:block;width:100%}.walker.go svg{animation:hop .28s ease-in-out infinite}@keyframes hop{50%{transform:translateY(-12%)}}
+/* 棲息地的天氣 */
+.air g g{animation:fall 7s linear infinite}.air.gale g g{animation-name:gale}.air.rain g g{animation-name:rain}.air.rise g g{animation-name:rise}.air.drift g g{animation-name:drift}
+@keyframes fall{from{transform:translate(0,-12px)}50%{transform:translate(18px,130px)}to{transform:translate(0,272px)}}@keyframes gale{from{transform:translate(160px,-20px)}to{transform:translate(-200px,280px)}}@keyframes rain{from{transform:translate(40px,-24px)}to{transform:translate(-36px,270px)}}
+@keyframes rise{0%{transform:translate(0,250px);opacity:0}15%,70%{opacity:1}50%{transform:translate(12px,160px)}to{transform:translate(-6px,70px);opacity:0}}@keyframes drift{from{transform:translate(-460px,180px)}to{transform:translate(420px,196px)}}
+.arrive{position:absolute;left:0;right:0;top:36%;text-align:center;color:#fff;font-size:1.7rem;font-weight:900;letter-spacing:.1em;text-shadow:0 0 6px #1b1830,0 2px 0 #1b1830,0 0 18px #1b1830;pointer-events:none;animation:arrive 2.4s both}@keyframes arrive{0%{opacity:0;transform:translateY(10px)}20%,70%{opacity:1;transform:none}to{opacity:0}}
 /* 文字格 */
 .kgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .kgrid button,.wgrid button{padding:6px 4px;display:grid;justify-items:center;line-height:1.3}
@@ -84,7 +98,7 @@ mark{background:var(--red);color:#fff;border-radius:6px;padding:0 5px;font-size:
 .kcard .snd{background:#fbe3a2;color:#8a2a1f}.kcard+.row{margin-top:12px}.after b small{margin-left:4px;font-weight:400}.sticky button:disabled{opacity:1;background:#d8a39b;border-color:#c48d85}
 .hintbox{display:grid}.hintbox>button{justify-self:center}.train .kcard .kana{margin:0}
 /* 每日任務、夥伴 */
-.tasks{background:#fff;border-radius:16px;padding:10px 14px;display:grid;gap:6px}.tasks h3{display:flex;gap:8px;align-items:baseline}.tasks h3 small{margin-left:auto;font-weight:400}.tasks ul{list-style:none;padding:0;display:grid;gap:2px}.tasks li{display:flex;justify-content:space-between;gap:8px;font-size:.95rem}
+.tasks{background:#fff;border-radius:16px;padding:10px 14px;display:grid;gap:6px}.tasks summary{cursor:pointer;min-height:28px}.tasks summary small{float:right;line-height:28px}.tasks[open] summary{margin-bottom:6px}.tasks button{width:100%;margin:6px 0 2px}.tasks ul{list-style:none;padding:0;display:grid;gap:2px}.tasks li{display:flex;justify-content:space-between;gap:8px;font-size:.95rem}
 .row.four.five{gap:5px}.row.four.five button{font-size:.95rem;padding:8px 0}.row.four.five button{position:relative}.row.four.five em{position:absolute;top:-8px;right:-4px;margin:0;padding:0 6px}
 .pal{padding:8px 10px;gap:8px}.pal svg{width:58px;height:66px;flex:none}.pal.not svg{opacity:.55}.pal.dark svg{filter:brightness(0);opacity:.4}.pal .btns{display:grid;gap:6px;flex:none}.pal .btns button{padding:4px 10px;line-height:1.2}.pal .btns .main small{color:#fff}.pal .need{text-align:center}.caught{text-align:center}.caught svg{width:130px;height:140px}#palpt em{font-style:normal;background:var(--green);color:#fff;border-radius:6px;padding:0 5px;font-size:.72rem;margin-left:3px}
 /* 妖怪特性 */
@@ -108,4 +122,4 @@ mark{background:var(--red);color:#fff;border-radius:6px;padding:0 5px;font-size:
 .card{background:var(--paper);border-radius:20px;padding:20px;width:100%;max-width:420px;display:grid;gap:12px}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}.sw span{display:grid}.sw i{width:46px;height:26px;border-radius:13px;background:#b9afc0;position:relative;flex:none}.sw i:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.sw[aria-checked=true] i{background:var(--green)}.sw[aria-checked=true] i:after{left:23px}
 #toast{width:max-content;max-width:calc(100vw - 32px);text-align:center;position:fixed;left:50%;bottom:28px;transform:translate(-50%,80px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;opacity:0;transition:.25s;z-index:6;pointer-events:none}#toast.on{opacity:1;transform:translate(-50%,0)}
-@media (prefers-reduced-motion:reduce){.idle,.mote{animation:none}.shout{animation:none}}
+@media (prefers-reduced-motion:reduce){.idle,.mote,.arrive,.spot.now .pane{animation:none}.arrive{opacity:0}.spot.now .pane{box-shadow:0 0 0 2px #2b2440,0 0 0 7px #ffd94a}.air g g{animation-play-state:paused}.shout{animation:none}}

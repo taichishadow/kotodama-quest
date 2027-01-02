@@ -55,9 +55,9 @@ function onAnswer(wasDue, ok, hint) {
 }
 function taskCard() {
   const d = today(), due = dueItems().length, all = tasksDone(d) === 3, text = taskText(d);
-  return `<section class="tasks"><h3>今日任務${all ? ' <span class="ok">全部完成！</span>' : ''}<small>累計 ${S.days} 天・御守 ${S.charm}</small></h3>
+  return `<details class="tasks"><summary><b>今日任務</b> ${all ? '<span class="ok">全部完成！</span>' : `${tasksDone(d)} / 3`}<small>待複習 ${due}</small></summary>
     <ul>${text.map((t, i) => { const ok = d.n[i] >= d.g[i]; return `<li class="${ok ? 'ok' : ''}"><span>${ok ? '✓' : '○'} ${t}</span><small>${d.n[i]} / ${d.g[i]}</small></li>`; }).join('')}</ul>
-    <button data-act="review">複習道場・待複習 ${due}</button></section>`;
+    <button data-act="review">複習道場・待複習 ${due}</button><small>累計 ${S.days} 天</small></details>`;
 }
 
 /* ---------- 複習道場：一次 10 題，不限時、不扣血 ---------- */

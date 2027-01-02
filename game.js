@@ -20,13 +20,13 @@ const body = (o = look()) => Art.icon(Art.hero(o), '-10 -22 170 172');
 
 /* ---------- 標題、建立角色 ---------- */
 function title() {
-  B = null; S = null; slot = -1;
+  B = null; S = null; slot = -1; resetAtlas();
   show('title', `<div class="hero-art"><svg viewBox="0 0 360 260" aria-hidden="true">${Art.bg('temple')}<g transform="translate(206 84)"><g class="idle late">${Art.tengu()}</g></g><g transform="translate(-4 96) scale(.92)"><g class="idle late">${Art.hero({ sex: 'm', job: 'mage' })}</g></g><g transform="translate(92 98) scale(.92)"><g class="idle late">${Art.hero({ sex: 'm', job: 'samurai', w: 1 })}</g></g><g transform="translate(40 106)"><g class="idle">${Art.hero({ sex: 'f' })}</g></g></svg></div>
     <h1 lang="ja">言霊クエスト</h1><p>妖怪偷走了文字。答對日語，才能出招！</p>
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.12.1<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.13.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 /* ---------- 片頭：第一次打開時問一次，按了播放才下載影片 ---------- */
 const FILM = KEY + '-film';
@@ -92,10 +92,8 @@ function map() {
     ${g.length >= 3 ? `<button class="stage revenge" data-act="revenge">${Art.icon(Art.revenge('？'))}<span><b>復仇怪 出現！</b><small>由你常答錯的 ${g.length} 個詞變成，打倒牠來雪恥</small></span></button>` : ''}
     <div class="zones" role="group" aria-label="地區">${ZONES.map((x, i) => { const open = isOpen(i * 6); return `<button data-act="zone" data-i="${i}" aria-pressed="${i === zone}" ${open ? '' : 'disabled'}><b>${i + 1}</b><small>${open ? x.sub : '未開放'}</small></button>`; }).join('')}</div>
     ${zone < 2 && !S.clear[11] ? '<button data-act="exam">我會五十音，參加跳級測驗</button>' : ''}
-    <div class="stages">${STAGES.filter(s => s.zone === zone).map(s => {
-      const open = isOpen(s.g), c = S.clear[s.g];
-      return `<button class="stage ${s.boss ? 'boss' : ''}" data-act="stage" data-i="${s.g}" ${open ? '' : 'disabled'}>${Art.icon(foeArt(s), s.boss ? '-34 -24 190 174' : '-6 -6 136 156')}<span><small>${s.boss ? '頭目' : `第 ${s.n + 1} 關`}・${s.label}</small><b>${open ? ja(s.jp) : '？？？'}</b><small class="${open ? 'stars' : ''}">${open ? '★'.repeat(c) + '☆'.repeat(3 - c) : '打倒前一關後開放'}</small></span></button>`;
-    }).join('')}</div>`);
+    ${atlas(zone)}`);
+  atlasReady(zone);
 }
 function idleCheck() {
   const r = idleGain();
@@ -106,9 +104,10 @@ function idleCheck() {
 }
 
 /* ---------- 改版說明：每個舊存檔只出現一次 ---------- */
-const NEWS = 7;
+const NEWS = 8;
 function news() {
   if (S.news >= NEWS) return unlockStyle() || idleCheck();
+  if (S.news === 7) return popup(`<h3>新功能：冒險地圖</h3><p>關卡變成一張可以走的地圖了！</p><ul><li>點一個地方，主角就會<b>沿著路走過去</b></li><li>打倒妖怪，前面的<b>霧就會散開</b></li><li>每隻妖怪都有自己的<b>棲息地</b>，戰鬥背景也跟著變</li></ul><p>今日任務收在地圖上方，點一下就會打開。</p><button class="main" data-act="news" data-n="8" data-esc>出發！</button>`);
   if (S.news === 6) return popup(`<h3>新流派：精靈魔法</h3><p>賢者到 <b>Lv ${STYLE_LV}</b> 就能學「<b>精靈魔法</b>」：召喚風、泉、樹、月的精靈，留在場上陪你打 3 回合。</p><p>每回合攻擊答對，精靈就會幫忙追加攻擊、療傷、擋傷害或補魔力。在「圖鑑」的「角色」可以先看招式。</p><button class="main" data-act="news" data-n="7" data-esc>知道了</button>`);
   if (S.news === 5) return popup(`<h3>新流派：薙刀</h3><p>武士到 <b>Lv ${STYLE_LV}</b> 就能學「<b>薙刀</b>」：答錯只扣 1 點剣気，格擋更穩，適合還在練習的人。</p><p>裝備兩派共用，你買過的刀會自動變成同一階的薙刀。在「圖鑑」的「角色」可以先看招式。</p><button class="main" data-act="news" data-n="6" data-esc>知道了</button>`);
   if (S.news === 4) return popup(`<h3>職業改版：新名字、新流派</h3><p>三個職業有了新名字：<b>武術家</b>、<b>武士</b>、<b>賢者</b>。等級、招式和裝備都沒有變。</p><p>武術家到 <b>Lv ${STYLE_LV}</b> 就能學第二個流派「<b>八極拳</b>」，戰鬥中可以和太極拳隨時切換！</p><button class="main" data-act="news" data-n="5" data-esc>知道了</button>`);
@@ -134,9 +133,9 @@ function lesson(g) {
   const s = STAGES[g], here = ALL.filter(x => x.stage === g), by = t => here.filter(x => x.type === t);
   if (!here.length) return battle(g);
   Snd.load?.(here);
-  zone = s.zone;
+  zone = s.zone; spots[zone] = g;
   show('lesson', `${head(s.label, 'map')}<p class="hint">這一關的新內容。${S.easy && by('kana').length ? '點一下可以看圖卡、聽發音。' : Snd.canSpeak() ? '點一下可以聽發音。' : ''}</p>${NOTES[g] ? `<p class="up">${plain(NOTES[g])}</p>` : ''}
-    <button class="stage" data-act="foe" data-i="${g}">${palIcon(s)}<span><small>這一關的妖怪</small><b>${ja(s.jp)}</b><small>看背景故事和招式</small></span></button>
+    <button class="stage" data-act="foe" data-i="${g}">${palIcon(s)}<span><small>這一關的妖怪・${placeOf(s)}</small><b>${ja(s.jp)}</b><small>看背景故事和招式</small></span></button>
     ${S.easy ? easyRows(g) : by('kana').length ? `<div class="kgrid">${by('kana').map(cellOf).join('')}</div>` : ''}${by('word').length ? `${by('kana').length ? `<h3>單字${S.easy && g < 6 ? '（先聽聽看，還不用背）' : ''}</h3>` : ''}<div class="wgrid">${by('word').map(cellOf).join('')}</div>` : ''}
     ${PATTERNS.map((p, i) => p[0] === g ? `<section class="pat"><h3 lang="ja">${p[1]}</h3><p>${plain(p[2])}</p><div class="wgrid one">${by('sent').filter(x => x.p === i).map(cellOf).join('')}</div></section>` : '').join('')}
     <div class="sticky"><button class="main" data-act="fight" data-i="${g}" ${ready(g) ? '' : 'disabled'}>${ready(g) ? '準備好了，開戰！' : '每一行都練過就能開戰'}</button></div>`);
@@ -270,7 +269,7 @@ const ACT = {
   demo: (d, el) => demo(d.k, el), tryon: d => tryOn(d.t, +d.i), strike: (d, el) => strike(!!d.h, el),
   drill: d => drill(+d.g, +d.i),
   easy: (d, el) => { const s = DB.slots[d.i]; s.easy = !s.easy; el.setAttribute('aria-checked', s.easy); save(); if (app.className === 'lesson') lesson(lessonAt); if (app.className === 'book') book(); },
-  stage: d => lesson(+d.i), fight: d => battle(+d.i), revenge: () => grudges().length ? battle(-1) : map(), train: d => train(d.k),
+  stage: d => app.className === 'map' ? travel(+d.i) : lesson(+d.i), fight: d => battle(+d.i), revenge: () => grudges().length ? battle(-1) : map(), train: d => train(d.k),
   flee: () => confirmBox('要離開這場戰鬥嗎？學到的熟練度會保留，但沒有獎勵。', '離開', () => { save(); map(); }),
 };
 document.addEventListener('click', e => {
