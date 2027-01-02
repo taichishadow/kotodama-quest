@@ -143,7 +143,7 @@ async function loop(b) {
         const counters = rule.counter;
         if (rule.guard) gain(b, rule.guard[r.fast ? 1 : 0]); traitBlock(b);
         await foeStrike(b, r, heavy, () => {
-        const d = palCover(b, r.fast ? 0 : vary(foeAtk * .15 * cut));
+        const d = palCover(b, r.fast ? 0 : vary(foeAtk * .15 * cut * (rule.steady || 1)));
         b.hp = Math.max(0, b.hp - d); Snd.fx('block'); pop('p', r.fast ? '完美' : d, 'block');
         log(`${r.saw ? '看破幻術！' : ''}${r.fast ? '完美化解！' : '格擋成功！'}${counters ? '借力反擊！' : ''}`); hud();
         });

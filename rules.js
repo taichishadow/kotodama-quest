@@ -7,7 +7,8 @@ const EL = { fire: '火', water: '水', bolt: '雷' };
 
 // 每個職業有一到兩個流派（styles），第二個流派到 STYLE_LV 才開放。等級、經驗、裝備共用，技能點每派各算一份。
 // rule 是流派取得資源和戰鬥的規則：guard 格擋成功 [普通, 完美] 得多少；hit 攻擊答對 [普通, 爆擊] 得多少（連擊只算第一下）；
-// each 每答對一題得多少；miss 答錯扣多少；base 用不耗資源的招式答對得多少；combo 每 1 點資源加多少威力；crit 爆擊倍率；counter 格擋後反擊
+// each 每答對一題得多少；miss 答錯扣多少；base 用不耗資源的招式答對得多少；combo 每 1 點資源加多少威力；crit 爆擊倍率；counter 格擋後反擊；
+// steady 格擋成功時傷害再乘上多少。流派的武器名稱不同時，另外寫 weapons（階級和價格共用）
 // 招式依序是：根、左1、右1、左2、右2、左3、右3、奧義。左右兩條路線各自往下學。
 // power 威力；hits 連擊；all 耗盡全部資源並乘上數量；heal 回復比例；charge 下一擊倍率；
 // guard 下次受傷減半且作答時間 +4 秒；weaken 敵人兩回合攻擊力下降；el 屬性
@@ -50,7 +51,7 @@ const JOBS = {
     outfits: [['白い道着', '白色練功服'], ['黒い道着', '黑色練功服'], ['紅い長衣', '紅色長衣']],
   },
   samurai: {
-    zh: '武士', jp: '侍', yomi: 'さむらい', res: '剣気', start: 0, tip: '連續答對累積剣気，一擊必殺',
+    zh: '武士', jp: '侍', yomi: 'さむらい', res: '剣気', start: 0, tip: '武士刀一擊必殺，薙刀攻守平均',
     styles: [
       {
         id: 'katana', zh: '武士刀', jp: '刀', tip: '連續答對累積剣気，一擊必殺',
@@ -65,6 +66,22 @@ const JOBS = {
           { id: 'tsukikage', jp: '月影', yomi: 'つきかげ', cost: 2, lv: 8, zh: '月下一斬，回復 20% 體力', power: 1.6, heal: .2 },
           { id: 'midare', jp: '乱れ桜', yomi: 'みだれざくら', cost: 3, lv: 10, zh: '三連斬，後兩題限時', power: 1.1, hits: 3 },
           { id: 'iai', jp: '居合斬り', yomi: 'いあいぎり', cost: 3, lv: 13, zh: '奧義：耗盡剣気的一閃', power: 1, all: true },
+        ],
+      },
+      {
+        id: 'naginata', zh: '薙刀', jp: '薙刀', tip: '答錯只扣 1 點剣気，攻守平均',
+        how: '<b>每答對一題</b>剣気 +1，<b>答錯只扣 1 點</b>，不會歸零。格擋成功時受的傷再減半。沒有「剣気越多越痛」的加成，所以存到就用，靠連擊穩穩取勝。',
+        rule: { each: 1, miss: 1, steady: .5 },
+        weapons: [['無銘の薙刀', '無名薙刀'], ['業物の薙刀', '名匠薙刀'], ['妖薙刀・村雨', '妖薙刀村雨']],
+        skills: [
+          { id: 'nagi', jp: '薙ぎ払い', yomi: 'なぎはらい', cost: 0, lv: 1, zh: '長柄大橫掃', power: 1.15 },
+          { id: 'ishizuki', jp: '石突き', yomi: 'いしづき', cost: 1, lv: 2, zh: '用柄尾頂開，下次受傷減半', power: 1, guard: true },
+          { id: 'sune', jp: '脛斬り', yomi: 'すねぎり', cost: 1, lv: 3, zh: '掃腿，敵人兩回合變弱', power: 1.3, weaken: true },
+          { id: 'kazaguruma', jp: '風車', yomi: 'かざぐるま', cost: 2, lv: 4, zh: '旋轉二連斬，第二題限時', power: 1.35, hits: 2 },
+          { id: 'tomoe', jp: '巴返し', yomi: 'ともえがえし', cost: 2, lv: 6, zh: '化開反斬，回復 20% 體力', power: 1.6, heal: .2 },
+          { id: 'mizuguruma', jp: '水車', yomi: 'みずぐるま', cost: 2, lv: 8, zh: '由下往上，單發重擊', power: 2.7 },
+          { id: 'tsumuji', jp: '旋風', yomi: 'つむじかぜ', cost: 3, lv: 10, zh: '三連掃，後兩題限時', power: 1.25, hits: 3 },
+          { id: 'daisharin', jp: '大車輪', yomi: 'だいしゃりん', cost: 3, lv: 13, zh: '奧義：耗盡剣気的大旋斬', power: 1.1, all: true },
         ],
       },
     ],

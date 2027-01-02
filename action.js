@@ -82,7 +82,7 @@ async function cutin(b, art, box, name, foe) {
 
 /* ---------- 主角出招 ---------- */
 const moveKind = key => ({ fire: 'fire', water: 'water', bolt: 'bolt' }[SKILLS[key].el] || (key === 'midare' ? 'petal' : key === 'ryusei' ? 'fire' : 'hit'));
-const AURA = { taichi: '#8fd6ff', hakkyoku: '#ff9a4a', katana: '#ffd76a', genso: '#c9a6ff' };
+const AURA = { taichi: '#8fd6ff', hakkyoku: '#ff9a4a', katana: '#ffd76a', naginata: '#5fd8d0', genso: '#c9a6ff' };
 const styleId = o => JOBS[o.job].styles[o.st || 0].id, auraOf = key => AURA[JOBS[SKILLS[key].job].styles[SKILLS[key].st].id];
 // 擺出流派的站姿；會兩種流派的職業再加一圈光暈
 function stand(o) {
@@ -200,6 +200,7 @@ const GUARD = {
   taichi: { a: [6, 0, -46], b: [34, 0, -130], fx: '<g fill="none" stroke-width="7" stroke-linecap="round"><path d="M0-34a34 34 0 0 1 0 68" stroke="#fff"/><path d="M0 34a34 34 0 0 1 0-68" stroke="#5fb0ff"/></g>', spin: 400, c: '#8fd6ff' },
   hakkyoku: { a: [-2, -4, -78], b: [26, -8, -150], fx: '<path d="M-16-40L16-40 40-16V16L16 40-16 40-40 16V-16Z" fill="#ff9a4a44" stroke="#ffd0a0" stroke-width="6"/><path d="M-22-22L22 22M22-22L-22 22" stroke="#fff" stroke-width="6" stroke-linecap="round"/>', spin: 22, c: '#ffb070' },
   katana: { a: [-4, -2, -58], b: [26, -8, -120], fx: '<path d="M-6-44L8 0-6 44M-22-20L26 22M-22 20L26-22" fill="none" stroke="#fff3cf" stroke-width="6" stroke-linecap="round"/>', spin: 20, c: '#ffe26a' },
+  naginata: { a: [2, -6, -34], b: [34, -6, -110], fx: '<g fill="none" stroke-linecap="round"><circle r="42" stroke="#7fe6dd" stroke-width="8" stroke-dasharray="70 18"/><circle r="27" stroke="#fff" stroke-width="4" stroke-dasharray="36 20"/></g>', spin: 540, c: '#7fe6dd' },
   genso: { a: [10, -4, -6], b: [30, 0, -110], fx: '<path d="M0-46L38-23V23L0 46-38 23V-23Z" fill="#c9a6ff55" stroke="#e4d4ff" stroke-width="6"/><path d="M0-26L22-13V13L0 26-22 13V-13Z" fill="none" stroke="#fff" stroke-width="3"/>', spin: 30, c: '#c9a6ff' },
 };
 // 怪物真的打過來。打中的瞬間呼叫 onHit（算傷害），r 是剛才那題的結果

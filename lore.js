@@ -8,8 +8,8 @@ const HERO_LORE = {
       '文字消失的那一夜，拳譜全變成了白紙，兩位師父也第一次安靜下來。大師父在你手心輕輕一推，二師父在地上重重一跺。你都懂了：去把話語找回來。'],
   },
   samurai: {
-    quote: '話說出口，就像刀出鞘，不能後悔。', from: '看守藏書庫的武士家', good: '沉住氣，一刀決勝負', bad: '一分心，剣気就全散了',
-    story: ['你家世世代代看守一座藏書庫。家訓只有一條：「說出口的話要算數。」所以你從小練刀，也練字，一筆一劃都不准馬虎。',
+    quote: '話說出口，就像刀出鞘，不能後悔。', from: '看守藏書庫的武士家', good: '近了拔刀，遠了揮薙刀', bad: '太認真，開玩笑也會當真',
+    story: ['你家世世代代看守一座藏書庫。家訓只有一條：「說出口的話要算數。」父親教你武士刀，要你一刀就分出勝負；祖母教你薙刀，要你守住身後的人，一步也不退。',
       '那一夜輪到你守門。你聽見書架後面傳來咀嚼聲，衝進去時，整庫的書已經一個字都不剩。你取下牆上那把打刀，發誓把每一個字都追回來。'],
   },
   mage: {
@@ -95,16 +95,16 @@ const marked = el => $$('.mvb').forEach(x => x.setAttribute('aria-pressed', x ==
 
 // 試穿：介紹頁上的角色現在穿什麼。只換畫面，不會真的換裝或花錢
 let fit = null;
-const gearIcon = (o, t, i) => t === 'w' && o.job === 'samurai' ? Art.icon(`<g ${L}>${katana(i)}</g>`, '78 26 90 98') : Art.icon(Art.hero({ ...o, [t]: i }), t === 'w' ? (o.job === 'taichi' ? '78 78 44 44' : '80 6 80 110') : '14 60 96 92');
-const gearNames = (k, t) => JOBS[k][t === 'w' ? 'weapons' : 'outfits'];
+const gearIcon = (o, t, i) => t === 'w' && o.job === 'samurai' ? Art.icon(`<g ${L}>${arms(i, o.st)}</g>`, o.st ? '56 24 114 120' : '78 26 90 98') : Art.icon(Art.hero({ ...o, [t]: i }), t === 'w' ? (o.job === 'taichi' ? '78 78 44 44' : '80 6 80 110') : '14 60 96 92');
+const gearNames = (k, t, st = 0) => t === 'o' ? JOBS[k].outfits : JOBS[k].styles[st].weapons || JOBS[k].weapons;
 function gearRow(k, t) {
   const own = S?.gear[k][t + 'o'] ?? 0;
-  return `<h4>${t === 'w' ? '武器' : '服裝'}</h4><div class="foegrid">${gearNames(k, t).map(([jp, zh], i) => `<button class="gear" data-act="tryon" data-t="${t}" data-i="${i}" aria-pressed="${fit[t] === i}">${gearIcon(fit, t, i)}<b>${ja(jp)}</b><small>${zh}</small><small>${i <= own ? '<span class="ok">已擁有</span>' : `${PRICE[t][i]} 金`}</small></button>`).join('')}</div>`;
+  return `<h4>${t === 'w' ? '武器' : '服裝'}</h4><div class="foegrid">${gearNames(k, t, fit.st).map(([jp, zh], i) => `<button class="gear" data-act="tryon" data-t="${t}" data-i="${i}" aria-pressed="${fit[t] === i}">${gearIcon(fit, t, i)}<b>${ja(jp)}</b><small>${zh}</small><small>${i <= own ? '<span class="ok">已擁有</span>' : `${PRICE[t][i]} 金`}</small></button>`).join('')}</div>`;
 }
 function tryOn(t, i) {
   fit = { ...fit, [t]: i }; setStage(STAGES[0], fit); marked(null);
   $$('.gear').forEach(x => x.setAttribute('aria-pressed', fit[x.dataset.t] === +x.dataset.i));
-  const [jp, zh] = gearNames(fit.job, t)[i];
+  const [jp, zh] = gearNames(fit.job, t, fit.st)[i];
   $('#log').innerHTML = `${ja(jp)}　${zh}・${i ? `${t === 'w' ? '攻擊' : '體力'} +${TIER[i] * 100}%` : '基本裝備'}`;
 }
 // m 直接示範這一招；t、i 直接試穿這件裝備；st 看第幾個流派

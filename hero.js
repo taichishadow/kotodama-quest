@@ -1,5 +1,5 @@
 'use strict';
-// 主角：一副骨架，依性別、職業、武器階級 w、服裝階級 o 換裝。
+// 主角：一副骨架，依性別、職業、流派 st、武器階級 w、服裝階級 o 換裝。
 // .legs / .upper / .arm（拿武器的前手）/ .armB（後手）是招式動作會用到的關節。
 const WEAR = { // [上衣, 飾邊, 下身]
   taichi: [['#fdfbf5', '#3b6ea8', '#2f3350'], ['#343a57', '#e0ad35', '#22263c'], ['#c03a33', '#ffd76a', '#5e1720']],
@@ -20,9 +20,16 @@ const katana = w => {
       <path d="M-36-3.500Q-18-3 0-4V4Q-18 4.500-36 4.500Z" fill="${wrap}" stroke-width="2.500"/><path d="M-33 .5l3-2.600 3 2.600-3 2.600ZM-26 .5l3-2.600 3 2.600-3 2.600ZM-19 .5l3-2.600 3 2.600-3 2.600ZM-12 .5l3-2.600 3 2.600-3 2.600Z" fill="#f5ecd6" stroke="none"/><path d="M-38-4h4v9h-4Z" fill="${guard}" stroke-width="2"/>
       <ellipse cx="0" cy="0" rx="3.200" ry="9.500" fill="${guard}" stroke-width="2.500"/></g>`;
 };
+// 薙刀：長柄加上往後彎的刀刃，和打刀用同一組顏色
+const naginata = w => {
+  const [steel, edge, guard, , shaft, cord] = KATANA[w];
+  return `<g transform="translate(111 89) rotate(-50)"><path d="M-62-2.800H38V2.800H-62Z" fill="${shaft}" stroke-width="2.500"/><path d="M-50-2.800v5.600M-22-2.800v5.600M16-2.800v5.600M22-2.800v5.600M28-2.800v5.600" stroke="${cord}" stroke-width="2.500"/><path d="M-69-3.800h9v7.600h-9Z" fill="${guard}" stroke-width="2"/>
+      <path d="M40 4Q58 7 70-2 78-9 78-20 68-9 57-6.500 48-4.500 40-4Z" fill="${steel}" stroke-width="2.500"/><path d="M42 2.600Q58 5.200 69-3.200 75-8.500 76.500-15 71-8 64-4.500q-4 3.500-8 2.700-3 2.500-7 1.800-3 1.500-7 1Z" fill="${edge}" stroke="none"/><ellipse cx="38" cy="0" rx="2.800" ry="7" fill="${guard}" stroke-width="2"/></g>`;
+};
+const arms = (w, st) => st ? naginata(w) : katana(w);
 // 刀鞘插在左腰，畫在身體後面，跟著上半身動
 const saya = w => `<path d="M56 108Q28 112 1 131l4 7Q32 121 58 117Z" fill="${KATANA[w][4]}"/><path d="M1 131l4 7 5-3.500-4-7Z" fill="${KATANA[w][2]}" stroke-width="2"/><path d="M30 114q-4 10 2 18M34 112q2 10 8 16" fill="none" stroke="${KATANA[w][5]}" stroke-width="3"/>`;
-Art.hero = ({ sex = 'm', job = 'taichi', w = 0, o = 0 } = {}) => {
+Art.hero = ({ sex = 'm', job = 'taichi', st = 0, w = 0, o = 0 } = {}) => {
   const f = sex === 'f', hair = f ? '#5a3a2e' : '#2f2b45', skin = '#ffd9b8', [top1, trim, low] = WEAR[job][o];
   const sleeve = 'M76 86q20 2 27 10l-5 9q-10-6-24-4Z', sleeveB = 'M44 88Q26 96 30 110l9 3q0-9 12-13Z';
   const wide = job !== 'taichi'; // 武士和賢者是寬袖
@@ -38,7 +45,7 @@ Art.hero = ({ sex = 'm', job = 'taichi', w = 0, o = 0 } = {}) => {
   }[job];
   const weapon = {
     taichi: '',
-    samurai: job === 'samurai' ? katana(w) : '',
+    samurai: job === 'samurai' ? arms(w, st) : '',
     mage: `<path d="M113 46l-4 96" stroke="#2b2440" stroke-width="9"/><path d="M113 46l-4 96" stroke="${['#a8763e', '#d8dfee', '#f0cf7a'][w]}" stroke-width="4"/>${[
       '<circle cx="114" cy="38" r="9" fill="#e4572e"/>',
       '<path d="M118 22a15 15 0 1 0 8 24 12 12 0 1 1-8-24Z" fill="#cfe8ff"/>',
@@ -57,7 +64,7 @@ Art.hero = ({ sex = 'm', job = 'taichi', w = 0, o = 0 } = {}) => {
     samurai: `<path d="M30 40q32-14 63 0" fill="none" stroke="#2b2440" stroke-width="9"/><path d="M30 40q32-14 63 0" fill="none" stroke="${trim}" stroke-width="5"/>`,
     mage: `<path d="M34 30Q44 4 40-14 62-12 88 28Z" fill="${low}"/><path d="M14 36Q60 8 108 34q-4 8-14 4-34-12-66 2-12 4-14-4Z" fill="${low}"/><path d="M35 28q26-10 52-1" fill="none" stroke="${trim}" stroke-width="6"/>${o === 2 ? `<path d="M52 4l2-6 2 6 6 1-5 3 1 6-5-3-5 3 2-6-5-3Z" fill="${trim}" stroke="none"/>` : ''}`,
   }[job];
-  return `<g class="legs" ${L}>${legs}</g><g class="upper"><g ${L}>${job === 'samurai' ? saya(w) : ''}${hairBack}
+  return `<g class="legs" ${L}>${legs}</g><g class="upper"><g ${L}>${job === 'samurai' && !st ? saya(w) : ''}${hairBack}
       <path d="M42 84Q60 76 80 84l4 34q-23 7-46 0Z" fill="${top1}"/>${chest}<path d="M39 112q22 7 45 0v7q-23 7-46 0Z" fill="${trim}"/>
       <g class="armB"><path d="${sleeveB}" fill="${top1}"/>${wide ? `<path d="M30 110l9 3-3 9-12-5Z" fill="${top1}"/>` : ''}<circle cx="34" cy="113" r="6" fill="${skin}"/></g>
       <g class="arm">${job === 'samurai' ? '' : weapon}<path d="${sleeve}" fill="${top1}"/>${wide ? `<path d="M88 88l14 8-5 9-6 14q-10-6-8-20Z" fill="${top1}"/>` : ''}${job === 'samurai' ? weapon : ''}<path d="M100 95l9-7q6 2 4 9l-9 9q-6 0-6-5Z" fill="${skin}"/>${band}</g>

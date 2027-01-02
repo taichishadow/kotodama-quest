@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.10.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.11.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 /* ---------- 片頭：第一次打開時問一次，按了播放才下載影片 ---------- */
 const FILM = KEY + '-film';
@@ -106,9 +106,10 @@ function idleCheck() {
 }
 
 /* ---------- 改版說明：每個舊存檔只出現一次 ---------- */
-const NEWS = 5;
+const NEWS = 6;
 function news() {
   if (S.news >= NEWS) return unlockStyle() || idleCheck();
+  if (S.news === 5) return popup(`<h3>新流派：薙刀</h3><p>武士到 <b>Lv ${STYLE_LV}</b> 就能學「<b>薙刀</b>」：答錯只扣 1 點剣気，格擋更穩，適合還在練習的人。</p><p>裝備兩派共用，你買過的刀會自動變成同一階的薙刀。在「圖鑑」的「角色」可以先看招式。</p><button class="main" data-act="news" data-n="6" data-esc>知道了</button>`);
   if (S.news === 4) return popup(`<h3>職業改版：新名字、新流派</h3><p>三個職業有了新名字：<b>武術家</b>、<b>武士</b>、<b>賢者</b>。等級、招式和裝備都沒有變。</p><p>武術家到 <b>Lv ${STYLE_LV}</b> 就能學第二個流派「<b>八極拳</b>」，戰鬥中可以和太極拳隨時切換！</p><button class="main" data-act="news" data-n="5" data-esc>知道了</button>`);
   if (S.news === 3) return popup(`<h3>新功能：背景故事和招式預覽</h3><p>三種職業和每一隻妖怪，現在都有自己的故事了！</p><ul><li>按地圖上的「<b>圖鑑</b>」，選「角色」或「妖怪」</li><li>點招式就會<b>示範動作</b>，還沒學會的也能先看</li></ul><button class="main" data-act="news" data-n="4" data-esc>知道了</button>`);
   if (S.news === 2) return popup(`<h3>新功能：妖怪特性</h3><p>妖怪開始使出真本事了！從第 2 關起，每隻都有自己的特性：</p><ul><li>雨傘妖怪會<b>遮住選項</b></li><li>河童會<b>偷走你的資源</b></li><li>牆壁妖怪有<b>硬殼</b></li></ul><p>每種特性都能靠答對日語破解，開戰前會告訴你對策。</p><button class="main" data-act="news" data-n="3" data-esc>放馬過來</button>`);
@@ -195,7 +196,7 @@ function shop() {
     return `<section class="sk ${on ? 'has' : ''} good">${gearIcon(look(), t, i)}<div><b lang="ja">${jp}</b><small>${zh}・${i ? `${what} +${TIER[i] * 100}%` : '基本裝備'}</small></div><span class="btns"><button data-act="who" data-k="${S.job}" data-t="${t}" data-i="${i}">預覽</button>${on ? '<em>使用中</em>' : has ? `<button data-act="wear" data-k="${t}" data-i="${i}">換上</button>` : `<button class="main" data-act="buy" data-k="${t}" data-i="${i}" ${next && S.gold >= cost ? '' : 'disabled'}>${next ? `${cost} 金` : '先買上一階'}</button>`}</span></section>`;
   }).join('');
   show('shop', `${head('商店', 'map')}<div class="me">${body()}<div><b>金幣 ${S.gold}</b><small>${ji.zh}　體力 ${myHp()}　攻擊 ${Math.round(myAtk())}</small></div></div>
-    <h3>武器</h3>${line('w', ji.weapons, '攻擊')}<h3>服裝</h3>${line('o', ji.outfits, '體力')}
+    ${hasAlt() ? `<p class="hint">裝備兩派共用，買一次就好。現在顯示的是${style().zh}的樣子。</p>` : ''}<h3>武器</h3>${line('w', gearNames(S.job, 'w', styleNo()), '攻擊')}<h3>服裝</h3>${line('o', ji.outfits, '體力')}
     <h3>藥品（戰鬥中每回合可以喝一瓶）</h3>${POTIONS.map((p, i) => `<section class="sk"><div><b lang="ja">${rb(p)}</b><small>${p.zh}・持有 ${S.pot[i]} / ${POT_MAX}</small></div><button class="main" data-act="potion" data-i="${i}" ${S.gold >= p.price && S.pot[i] < POT_MAX ? '' : 'disabled'}>${p.price} 金</button></section>`).join('')}`);
   return y;
 }
