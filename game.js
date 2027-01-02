@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.9.2<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.10.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 /* ---------- 片頭：第一次打開時問一次，按了播放才下載影片 ---------- */
 const FILM = KEY + '-film';
@@ -51,7 +51,8 @@ function create() {
     <h3>日語程度</h3><div class="jobs">${[['easy', '完全沒學過', '用注音和圖像記憶，不限時'], ['', '從零開始', '看得懂羅馬拼音，從五十音學起'], ['1', '我會五十音', '先做 20 題測驗']].map(([v, a, b]) => `<button data-act="draft" data-k="kana" data-v="${v}" aria-pressed="${v === d.kana}"><b>${a}</b><small>${b}</small></button>`).join('')}</div>
     <button class="main" data-act="begin">出發！</button>`);
 }
-const howTo = () => popup(S.easy ? `<h3>${jobInfo().zh}的打法</h3><ol><li><b>先練習再開戰</b>：每一關先用圖像記住假名，一次只學一行。</li><li><b>選招式、答日語</b>：答對就命中。沒有時間限制，慢慢想。</li><li><b>敵人攻擊時</b>：答對就能格擋。</li><li><b>忘記了就按「💡 提示」</b>。不看提示就答對，會爆擊或完美格擋！</li><li>${jobInfo().how.replace('2.5 秒內答對', '不看提示就答對')}</li></ol><p>這個模式可以在設定開關。</p><button class="main" data-act="close">知道了</button>` : `<h3>${jobInfo().zh}的打法</h3><ol><li><b>選招式、答日語</b>：答對就命中，答得快會爆擊。</li><li><b>敵人攻擊時快答</b>：答對就能格擋。</li><li>${jobInfo().how}</li></ol><p>每升一級有 1 點技能點，可以到「技能」學新招。覺得限時太緊張，可以在設定開啟「悠閒模式」。</p><button class="main" data-act="close">知道了</button>`);
+const styleName = () => jobInfo().zh + (hasAlt() ? `・${style().zh}` : '');
+const howTo = () => popup(S.easy ? `<h3>${styleName()}的打法</h3><ol><li><b>先練習再開戰</b>：每一關先用圖像記住假名，一次只學一行。</li><li><b>選招式、答日語</b>：答對就命中。沒有時間限制，慢慢想。</li><li><b>敵人攻擊時</b>：答對就能格擋。</li><li><b>忘記了就按「💡 提示」</b>。不看提示就答對，會爆擊或完美格擋！</li><li>${style().how.replace('2.5 秒內答對', '不看提示就答對')}</li></ol><p>這個模式可以在設定開關。</p><button class="main" data-act="close">知道了</button>` : `<h3>${styleName()}的打法</h3><ol><li><b>選招式、答日語</b>：答對就命中，答得快會爆擊。</li><li><b>敵人攻擊時快答</b>：答對就能格擋。</li><li>${style().how}</li></ol><p>每升一級有 1 點技能點，可以到「技能」學新招。覺得限時太緊張，可以在設定開啟「悠閒模式」。</p><button class="main" data-act="close">知道了</button>`);
 function begin() {
   S = DB.slots[slot] = cleanSlot({ v: 1, name: $('#name').value.trim(), sex: draft.sex, job: draft.job, easy: draft.kana === 'easy', news: NEWS });
   save(); zone = 0;
@@ -83,9 +84,9 @@ async function exam() {
 function map() {
   B = null;
   if (!navigator.connection?.saveData) Snd.load?.(ALL.filter(x => isOpen(x.stage)).reverse());
-  const j = job(), g = grudges(), z = ZONES[zone], pts = points();
+  const j = job(), g = grudges(), z = ZONES[zone], pts = allPoints();
   show('map', `${head(z.zh, 'title')}
-    <section class="me">${Art.icon(Art.hero(look()), FACE)}<div><b>${esc(S.name)}</b> ${jobInfo().zh} Lv ${j.lv}<div class="bar xp"><i style="width:${Math.min(100, j.xp / xpNeed(j.lv) * 100)}%"></i></div><small>金幣 ${S.gold}・御守 ${S.charm}</small></div></section>
+    <section class="me">${Art.icon(Art.hero(look()), FACE)}<div><b>${esc(S.name)}</b> ${styleName()} Lv ${j.lv}<div class="bar xp"><i style="width:${Math.min(100, j.xp / xpNeed(j.lv) * 100)}%"></i></div><small>金幣 ${S.gold}・御守 ${S.charm}</small></div></section>
     <nav class="row four five"><button data-act="skills">技能${pts ? `<em>${pts}</em>` : ''}</button><button data-act="shop">商店</button><button data-act="jobs">職業</button><button data-act="pals">夥伴</button><button data-act="book">圖鑑</button></nav>
     ${taskCard()}
     ${g.length >= 3 ? `<button class="stage revenge" data-act="revenge">${Art.icon(Art.revenge('？'))}<span><b>復仇怪 出現！</b><small>由你常答錯的 ${g.length} 個詞變成，打倒牠來雪恥</small></span></button>` : ''}
@@ -105,14 +106,23 @@ function idleCheck() {
 }
 
 /* ---------- 改版說明：每個舊存檔只出現一次 ---------- */
-const NEWS = 4;
+const NEWS = 5;
 function news() {
-  if (S.news >= NEWS) return idleCheck();
+  if (S.news >= NEWS) return unlockStyle() || idleCheck();
+  if (S.news === 4) return popup(`<h3>職業改版：新名字、新流派</h3><p>三個職業有了新名字：<b>武術家</b>、<b>武士</b>、<b>賢者</b>。等級、招式和裝備都沒有變。</p><p>武術家到 <b>Lv ${STYLE_LV}</b> 就能學第二個流派「<b>八極拳</b>」，戰鬥中可以和太極拳隨時切換！</p><button class="main" data-act="news" data-n="5" data-esc>知道了</button>`);
   if (S.news === 3) return popup(`<h3>新功能：背景故事和招式預覽</h3><p>三種職業和每一隻妖怪，現在都有自己的故事了！</p><ul><li>按地圖上的「<b>圖鑑</b>」，選「角色」或「妖怪」</li><li>點招式就會<b>示範動作</b>，還沒學會的也能先看</li></ul><button class="main" data-act="news" data-n="4" data-esc>知道了</button>`);
   if (S.news === 2) return popup(`<h3>新功能：妖怪特性</h3><p>妖怪開始使出真本事了！從第 2 關起，每隻都有自己的特性：</p><ul><li>雨傘妖怪會<b>遮住選項</b></li><li>河童會<b>偷走你的資源</b></li><li>牆壁妖怪有<b>硬殼</b></li></ul><p>每種特性都能靠答對日語破解，開戰前會告訴你對策。</p><button class="main" data-act="news" data-n="3" data-esc>放馬過來</button>`);
   if (S.news > 0 || S.easy || S.clear[11]) return popup(`<h3>新功能：每日任務和妖怪夥伴</h3><ul><li>地圖上每天有 <b>3 個小任務</b>，完成一個就得到 1 個<b>御守</b></li><li>打贏並拿到 <b>2 星</b>的妖怪，可以用御守<b>收服</b>，帶牠上場幫忙</li><li>快忘記的字，可以到<b>複習道場</b>慢慢練</li></ul><p>之前打過的關卡，已有 2 星就能直接收服。按地圖上的「<b>夥伴</b>」看看吧！</p><button class="main" data-act="news" data-n="2" data-esc>知道了</button>`);
   // 已經打完假名的人用不到下面這則
   popup(`<h3>新功能：「完全沒學過」模式</h3><p>五十音還不熟，或看不懂羅馬拼音嗎？這個模式會從頭教你：</p><ul><li>用<b>注音</b>標發音，不用看羅馬拼音</li><li>平假名有<b>圖像聯想</b>，例如 く 😭 像張大嘴在哭</li><li>開戰前先<b>一行一行練習</b></li><li><b>不限時</b>，忘了可以看提示</li></ul><p>等級和進度都會保留。之後想開或關，按右上角的 <b>⚙ 設定</b>。</p><button class="main" data-act="news" data-n="1" data-v="1">打開這個模式</button><button data-act="news" data-n="1" data-v="" data-esc>不用，維持原本的玩法</button>`);
+}
+
+/* ---------- 第二個流派：到等級就開放，每個職業說明一次 ---------- */
+function unlockStyle() {
+  if (!hasAlt() || job().met) return false;
+  const [a, z] = jobInfo().styles;
+  popup(`<h3>新流派開放：${z.zh}！</h3><p>${z.how}</p><ul><li>戰鬥中選招式前，按「<b>${a.zh} ⇄ ${z.zh}</b>」就能切換，<b>不花回合</b>，每回合一次</li><li>${ja(jobInfo().res)}會保留，但蓄好的力會散掉</li><li>${z.zh}有自己的技能點，現在有 <b>${points(1)}</b> 點</li></ul><button class="main" data-act="unlocked" data-esc>知道了</button>`);
+  return true;
 }
 
 /* ---------- 課前修行：先認識新內容再開打 ---------- */
@@ -131,14 +141,16 @@ function lesson(g) {
 }
 
 /* ---------- 技能樹與修練 ---------- */
-function skills() {
-  B = null;
-  const j = job(), pts = points();
-  show('skillpage', `${head(`${jobInfo().zh}的技能`, 'map')}<p class="hint">技能點 <b>${pts}</b>・學新招花 1 點，要先通過修練（5 題答對 4 題）。學會後可以再花點數強化，每次威力 +12%，最多兩次。</p>
-    <div class="tree">${jobInfo().skills.map((x, i) => {
-      const s = SKILLS[x.id], has = j.skills.includes(x.id), u = j.up[x.id] || 0, ok = canLearn(x.id);
+let tab = 0; // 技能頁正在看第幾個流派
+function skills(st = tab) {
+  B = null; tab = st = jobInfo().styles[st] ? st : 0;
+  const j = job(), d = deck(st), pts = points(st), all = jobInfo().styles, sty = all[st], open = !st || hasAlt();
+  show('skillpage', `${head(`${jobInfo().zh}的技能`, 'map')}${all[1] ? `<div class="zones">${all.map((x, i) => `<button data-act="skilltab" data-i="${i}" aria-pressed="${i === st}"><b>${x.zh}</b><small>${i && !hasAlt() ? `Lv ${STYLE_LV} 開放` : styleNo() === i ? '使用中' : `技能點 ${points(i)}`}</small></button>`).join('')}</div>` : ''}
+    ${open ? '' : `<p class="up">${jobInfo().zh}到 Lv ${STYLE_LV} 就能學${sty.zh}，可以先看招式預覽。</p>`}${open && hasAlt() && styleNo() !== st ? `<button data-act="usestyle" data-i="${st}">改用${sty.zh}</button>` : ''}<p class="hint">技能點 <b>${pts}</b>・學新招花 1 點，要先通過修練（5 題答對 4 題）。學會後可以再花點數強化，每次威力 +12%，最多兩次。</p>
+    <div class="tree">${sty.skills.map((x, i) => {
+      const s = SKILLS[x.id], has = open && d.skills.includes(x.id), u = d.up[x.id] || 0, ok = canLearn(x.id);
       const btn = has ? (u < 2 ? `<button data-act="boost" data-k="${x.id}" ${pts ? '' : 'disabled'}>強化 ${'◆'.repeat(u)}${'◇'.repeat(2 - u)}</button>` : '<p class="ok">強化 ◆◆</p>')
-        : `<button class="main" data-act="train" data-k="${x.id}" ${ok && pts ? '' : 'disabled'}>${j.lv < s.lv ? `需 Lv ${s.lv}` : ok ? '修練' : '先學上一招'}</button>`;
+        : `<button class="main" data-act="train" data-k="${x.id}" ${ok && pts ? '' : 'disabled'}>${!open || j.lv < s.lv ? `需 Lv ${Math.max(s.lv, st ? STYLE_LV : 1)}` : ok ? '修練' : '先學上一招'}</button>`;
       return `<section class="sk ${has ? 'has' : ''} ${i === 0 || i === 7 ? 'wide' : ''}"><b lang="ja">${rb(s)}</b><small>${ja(costText(s))}${s.el ? `・${EL[s.el]}屬性` : ''}</small><p>${s.zh}</p><button data-act="who" data-k="${S.job}" data-m="${x.id}">▶ 預覽</button>${btn}</section>`; }).join('')}</div>`);
 }
 async function train(k) {
@@ -155,8 +167,8 @@ async function train(k) {
     if (B !== b) return;
     if (r.ok) ok++;
   }
-  const j = job(), pass = ok >= 4;
-  if (pass && points() && canLearn(k)) j.skills = jobInfo().skills.map(x => x.id).filter(x => x === k || j.skills.includes(x));
+  const d = deck(s.st), pass = ok >= 4;
+  if (pass && points(s.st) && canLearn(k)) d.skills = jobInfo().styles[s.st].skills.map(x => x.id).filter(x => x === k || d.skills.includes(x));
   save(); skills(); Snd.fx(pass ? 'win' : 'lose');
   popup(`<h3>${pass ? `學會了 ${ja(s.jp)}（${ja(s.yomi)}）！` : '還差一點！'}</h3><p>答對 ${ok} / 5 題。${pass ? s.zh : '技能點沒有扣，可以馬上再試。'}</p><button class="main" data-act="close">好</button>`);
 }
@@ -165,13 +177,13 @@ async function train(k) {
 const newJobLv = () => Math.max(1, Math.floor(Math.max(...Object.values(S.jobs).map(j => j.lv)) * .6));
 function jobs() {
   show('jobpage', `${head('職業', 'map')}<p class="hint">各職業的等級和技能分開計算，日語進度、金幣和藥品共用。新職業會從目前最高等級的六成開始。</p>
-    ${Object.entries(JOBS).map(([k, j]) => { const mine = S.jobs[k]; return `<button class="stage" data-act="setjob" data-k="${k}" aria-pressed="${k === S.job}">${body({ sex: S.sex, job: k, w: S.gear[k].w, o: S.gear[k].o })}<span><b>${j.zh}</b><small>${mine ? `Lv ${mine.lv}・學會 ${mine.skills.length} / 8 招` : `還沒練過，從 Lv ${newJobLv()} 開始`}</small><small>${j.tip}</small></span></button><button class="link" data-act="who" data-k="${k}">看${j.zh}的背景和招式</button>`; }).join('')}`);
+    ${Object.entries(JOBS).map(([k, j]) => { const mine = S.jobs[k]; return `<button class="stage" data-act="setjob" data-k="${k}" aria-pressed="${k === S.job}">${body(heroLook(k))}<span><b>${j.zh}</b><small>${mine ? `Lv ${mine.lv}・學會 ${mine.skills.length + (hasAlt(k) ? mine.alt.skills.length : 0)} / ${hasAlt(k) ? 16 : 8} 招` : `還沒練過，從 Lv ${newJobLv()} 開始`}</small><small>${j.tip}</small></span></button><button class="link" data-act="who" data-k="${k}">看${j.zh}的背景和招式</button>`; }).join('')}`);
 }
 function setJob(k) {
   if (k === S.job) return map();
   const fresh = !S.jobs[k];
-  if (fresh) S.jobs[k] = { lv: newJobLv(), xp: 0, up: {}, skills: [JOBS[k].skills[0].id] };
-  S.job = k; save(); map();
+  if (fresh) S.jobs[k] = newJob(k, newJobLv());
+  S.job = k; tab = 0; save(); map();
   if (fresh) howTo(); else toast(`切換成${JOBS[k].zh}`);
 }
 
@@ -218,13 +230,15 @@ function importCode(i) {
 
 /* ---------- 操作 ---------- */
 const ACT = {
-  title, map: () => map(), skills, settings, exam, shop, jobs, howto: howTo, close: closePopup, begin,
+  title, map: () => { map(); unlockStyle(); }, skills: () => skills(styleNo()), skilltab: d => skills(+d.i),
+  usestyle: d => { if (hasAlt()) job().st = +d.i; save(); skills(); toast(`改用${style().zh}了`); },
+  unlocked: () => { job().met = true; closePopup(); news(); save(); }, // 先結算離線修練再存檔 settings, exam, shop, jobs, howto: howTo, close: closePopup, begin,
   book: d => book(+d.i || 0), zone: d => { zone = +d.i; map(); },
   create: d => { slot = +d.i; draft = { sex: 'm', job: 'taichi', name: '', kana: '' }; create(); },
   draft: d => { draft.name = $('#name').value; draft[d.k] = d.v; const y = window.scrollY; create(); window.scrollTo(0, y); },
   load: d => { slot = +d.i; S = DB.slots[slot]; zone = Math.min(4, Math.floor(Math.max(0, S.clear.findLastIndex(Boolean) + 1) / 6)); map(); news(); },
   setjob: d => setJob(d.k),
-  boost: d => { const j = job(); if (points() && j.skills.includes(d.k) && (j.up[d.k] || 0) < 2) { j.up[d.k] = (j.up[d.k] || 0) + 1; const y = window.scrollY; save(); skills(); window.scrollTo(0, y); } },
+  boost: d => { const st = SKILLS[d.k].st, j = deck(st); if (points(st) && j.skills.includes(d.k) && (j.up[d.k] || 0) < 2) { j.up[d.k] = (j.up[d.k] || 0) + 1; const y = window.scrollY; save(); skills(); window.scrollTo(0, y); } },
   buy: d => { const g = gearOf(), i = +d.i, c = PRICE[d.k][i]; if (i === g[d.k + 'o'] + 1 && S.gold >= c) { S.gold -= c; g[d.k + 'o'] = i; g[d.k] = i; reshop(); Snd.fx('win'); } },
   wear: d => { const g = gearOf(); if (+d.i <= g[d.k + 'o']) { g[d.k] = +d.i; reshop(); } },
   potion: d => { const p = POTIONS[d.i]; if (S.gold >= p.price && S.pot[d.i] < POT_MAX) { S.gold -= p.price; S.pot[d.i]++; reshop(); } },
@@ -248,7 +262,7 @@ const ACT = {
   usepal: d => { const g = +d.i; if (palLv(g)) { S.pal = S.pal === g ? -1 : g; repals(); } },
   uppal: d => { const g = +d.i, lv = palLv(g); if (lv && lv < 3 && S.charm >= PAL_COST[lv]) { S.charm -= PAL_COST[lv]; S.pals[g]++; repals(); Snd.fx('win'); } },
   news: d => { S.news = +d.n; if (d.v) { S.easy = true; map(); } closePopup(); news(); if (S.news >= NEWS) save(); if (d.v) toast('已打開！點一個關卡開始練習'); }, // 先結算離線修練再存檔，save 會更新時間
-  heroes, foes, leave, who: d => { if (app.className === 'create') draft.name = $('#name').value; who(d.k, d.m, d.t, +d.i); }, foe: d => foe(+d.i),
+  heroes, foes, leave, who: d => { if (app.className === 'create') draft.name = $('#name').value; who(d.k, d.m, d.t, +d.i, d.st && +d.st); }, foe: d => foe(+d.i),
   demo: (d, el) => demo(d.k, el), tryon: d => tryOn(d.t, +d.i), strike: (d, el) => strike(!!d.h, el),
   drill: d => drill(+d.g, +d.i),
   easy: (d, el) => { const s = DB.slots[d.i]; s.easy = !s.easy; el.setAttribute('aria-checked', s.easy); save(); if (app.className === 'lesson') lesson(lessonAt); if (app.className === 'book') book(); },

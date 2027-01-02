@@ -25,9 +25,15 @@ function cleanSlot(o) {
   for (const k in JOBS) {
     const j = own(o.jobs, k);
     if (!j && k !== job) continue; // 沒練過的職業不建立資料
-    const mine = JOBS[k].skills.map(s => s.id), up = {};
-    for (const id of mine) { const n = num(own(j?.up, id), 0, 2, 0); if (n) up[id] = n; }
-    jobs[k] = { lv: num(j?.lv, 1, MAX_LV, 1), xp: num(j?.xp, 0, 1e6, 0), up, skills: mine.filter((id, i) => i === 0 || (Array.isArray(j?.skills) && j.skills.includes(id))) };
+    const clean = (d, st) => {
+      const mine = st.skills.map(s => s.id), up = {};
+      for (const id of mine) { const n = num(own(d?.up, id), 0, 2, 0); if (n) up[id] = n; }
+      return { up, skills: mine.filter((id, i) => i === 0 || (Array.isArray(d?.skills) && d.skills.includes(id))) };
+    };
+    // 第一個流派直接放在職業裡（和舊存檔一樣），第二個流派放在 alt；st 是正在用第幾個，met 是看過開放說明了沒
+    const [a, z] = JOBS[k].styles, lv = num(j?.lv, 1, MAX_LV, 1);
+    jobs[k] = { lv, xp: num(j?.xp, 0, 1e6, 0), ...clean(j, a) };
+    if (z) Object.assign(jobs[k], { alt: clean(j?.alt, z), st: num(j?.st, 0, lv >= STYLE_LV ? 1 : 0, 0), met: j?.met === true });
   }
   for (const k in JOBS) {
     const g = own(o.gear, k) || {};
@@ -73,12 +79,18 @@ function fromCode(t) {
 /* ---------- 角色 ---------- */
 const job = () => S.jobs[S.job], jobInfo = () => JOBS[S.job];
 const gearOf = () => S.gear[S.job];
-const look = (s = S) => ({ sex: s.sex, job: s.job, w: s.gear[s.job].w, o: s.gear[s.job].o });
+// 流派：st 是第幾個流派，沒寫就是正在用的
+const styleNo = (k = S.job) => S.jobs[k]?.st || 0, style = () => jobInfo().styles[styleNo()];
+const hasAlt = (k = S.job) => !!JOBS[k].styles[1] && S.jobs[k]?.lv >= STYLE_LV;
+const deck = (st = styleNo(), j = job()) => st ? j.alt : j;
+const newJob = (k, lv) => ({ lv, xp: 0, up: {}, skills: [JOBS[k].styles[0].skills[0].id], ...(JOBS[k].styles[1] && { alt: { up: {}, skills: [JOBS[k].styles[1].skills[0].id] }, st: 0, met: false }) });
+const look = (s = S) => ({ sex: s.sex, job: s.job, st: s.jobs[s.job].st || 0, w: s.gear[s.job].w, o: s.gear[s.job].o });
 const myHp = () => Math.round(maxHp(job().lv) * (1 + TIER[gearOf().o]));
 const myAtk = () => atkOf(job().lv) * (1 + TIER[gearOf().w]);
-// 每升一級得 1 技能點；學招和強化各花 1 點
-const points = (j = job()) => Math.max(0, j.lv - 1 - (j.skills.length - 1) - Object.values(j.up).reduce((a, b) => a + b, 0));
-const canLearn = id => { const s = SKILLS[id], j = job(); return !j.skills.includes(id) && j.lv >= s.lv && (!s.need.length || s.need.some(n => j.skills.includes(n))); };
+// 每升一級，每個流派各得 1 技能點；學招和強化各花 1 點
+const points = (st = styleNo()) => { const d = deck(st); return st && !hasAlt() ? 0 : Math.max(0, job().lv - 1 - (d.skills.length - 1) - Object.values(d.up).reduce((a, b) => a + b, 0)); };
+const allPoints = () => points(0) + (hasAlt() ? points(1) : 0);
+const canLearn = id => { const s = SKILLS[id], d = deck(s.st); return (!s.st || hasAlt()) && !d.skills.includes(id) && job().lv >= s.lv && (!s.need.length || s.need.some(n => d.skills.includes(n))); };
 function gainXp(n) {
   const j = job(), old = j.lv;
   j.xp += n;

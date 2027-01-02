@@ -3,9 +3,9 @@
 // 職業：quote 一句話、story 背景（一項一段）、from 出身、good 擅長、bad 罩門
 const HERO_LORE = {
   taichi: {
-    quote: '別急，先聽聽對方的力氣往哪裡去。', from: '海邊的小武館', good: '等對方出手，再把力氣還回去', bad: '肚子餓的時候完全靜不下心',
-    story: ['師父是個不愛說話的人，教拳只用手掌，把力道一點一點傳過來。你就這樣學會了「聽勁」：閉著眼睛，也知道對方下一步要往哪裡走。',
-      '文字消失的那一夜，武館的拳譜全變成了白紙。師父想喊你的名字，卻發不出聲音，只在你手心推了一下，你就懂了：去把話語找回來。'],
+    quote: '能讓，就用太極；不能讓，就用八極。', from: '海邊的小武館', good: '看情況換打法，能柔也能剛', bad: '肚子餓的時候完全靜不下心',
+    story: ['武館裡有兩位師父。大師父教太極拳，話很少，只用手掌把力道一點一點傳過來；二師父教八極拳，嗓門很大，一跺腳，整間屋子的碗都會跳起來。兩人吵了一輩子，爭的是「該讓」還是「該進」，而你兩邊都學。',
+      '文字消失的那一夜，拳譜全變成了白紙，兩位師父也第一次安靜下來。大師父在你手心輕輕一推，二師父在地上重重一跺。你都懂了：去把話語找回來。'],
   },
   samurai: {
     quote: '話說出口，就像刀出鞘，不能後悔。', from: '看守藏書庫的武士家', good: '沉住氣，一刀決勝負', bad: '一分心，剣気就全散了',
@@ -60,7 +60,7 @@ const met = g => g < 0 || isOpen(g);
 
 /* ---------- 圖鑑裡的角色和妖怪清單 ---------- */
 const bookTabs = on => `<div class="zones">${[['book', '文字'], ['heroes', '角色'], ['foes', '妖怪']].map(([a, n]) => `<button data-act="${a}" aria-pressed="${a === on}">${n}</button>`).join('')}</div>`;
-const heroLook = k => S ? { sex: S.sex, job: k, w: S.gear[k].w, o: S.gear[k].o } : { sex: draft.sex, job: k };
+const heroLook = k => S ? { sex: S.sex, job: k, st: styleNo(k), w: S.gear[k].w, o: S.gear[k].o } : { sex: draft.sex, job: k, st: 0 };
 function heroes() {
   show('heroes', `${head('圖鑑', 'map')}${bookTabs('heroes')}<p class="hint">點一下看背景故事和招式預覽。</p>
     ${Object.entries(JOBS).map(([k, j]) => `<button class="stage" data-act="who" data-k="${k}">${body(heroLook(k))}<span><b>${j.zh}</b><small>${HERO_LORE[k].from}</small><small>「${HERO_LORE[k].quote}」</small></span></button>`).join('')}`);
@@ -85,6 +85,7 @@ function setStage(s, o) {
   $('#stage').innerHTML = `<svg viewBox="0 0 360 260" aria-hidden="true"><g id="cam">${Art.bg(s.bg)}<g id="bx"></g>
     <g transform="${s.boss ? 'translate(200 72) scale(1.12)' : 'translate(208 92)'}"><g id="f" class="idle late">${foePic(s)}</g></g>
     <g transform="translate(28 92)"><g id="p" class="idle">${Art.hero(o)}</g></g><g id="fx"></g></g></svg>`;
+  stand(o);
   return B = { demo: true, s, look: o };
 }
 const profile = (name, line, html) => show('profile', `${head(name, 'leave')}<div class="scene"><div id="stage"></div><p id="log" aria-live="polite">${line}</p></div>${calm.matches ? '<p class="hint">這台裝置開啟了「減少動態效果」，所以招式只顯示說明，不播放動畫。</p>' : ''}${html}`);
@@ -106,16 +107,17 @@ function tryOn(t, i) {
   const [jp, zh] = gearNames(fit.job, t)[i];
   $('#log').innerHTML = `${ja(jp)}　${zh}・${i ? `${t === 'w' ? '攻擊' : '體力'} +${TIER[i] * 100}%` : '基本裝備'}`;
 }
-// m 直接示範這一招；t、i 直接試穿這件裝備
-function who(k, m, t, i) {
-  remember(); fit = heroLook(k);
-  const j = JOBS[k], l = HERO_LORE[k], mine = S?.jobs[k]?.skills || [];
+// m 直接示範這一招；t、i 直接試穿這件裝備；st 看第幾個流派
+function who(k, m, t, i, st) {
+  remember(); fit = heroLook(k); fit.st = m ? SKILLS[m].st : st ?? fit.st;
+  const j = JOBS[k], sty = j.styles[fit.st], l = HERO_LORE[k], mine = (S?.jobs[k] && (fit.st ? hasAlt(k) && S.jobs[k].alt.skills : S.jobs[k].skills)) || [];
   profile(j.zh, `「${l.quote}」`, `<div class="zones">${Object.entries(JOBS).map(([x, y]) => `<button data-act="who" data-k="${x}" aria-pressed="${x === k}">${y.zh}</button>`).join('')}</div>
+    ${j.styles[1] ? `<div class="zones">${j.styles.map((x, n) => `<button data-act="who" data-k="${k}" data-st="${n}" aria-pressed="${n === fit.st}"><b>${x.zh}</b><small>${n ? `Lv ${STYLE_LV} 開放` : '一開始就會'}</small></button>`).join('')}</div>` : ''}
     <h3>招式預覽</h3><p class="hint">點一招就會示範，還沒學會的也能看。</p>
-    <div class="mvs">${j.skills.map((s, i) => moveCard(`data-act="demo" data-k="${s.id}"`, s, `${ja(costText(s, j.res))}${s.el ? `・${EL[s.el]}屬性` : ''}・${mine.includes(s.id) ? '<span class="ok">已學會</span>' : `Lv ${s.lv}`}`, s.zh, i === 0 || i === 7 ? 'wide' : '')).join('')}</div>
-    <section class="story" id="gear"><h3>裝備預覽</h3><p class="hint">點一下就會換上，只是試穿，不會花金幣。</p>${gearRow(k, 'w')}${gearRow(k, 'o')}<button class="main" data-act="demo" data-k="${j.skills[0].id}">▶ 穿這套出招</button></section>
+    <div class="mvs">${sty.skills.map((s, i) => moveCard(`data-act="demo" data-k="${s.id}"`, s, `${ja(costText(s, j.res))}${s.el ? `・${EL[s.el]}屬性` : ''}・${mine.includes(s.id) ? '<span class="ok">已學會</span>' : `Lv ${s.lv}`}`, s.zh, i === 0 || i === 7 ? 'wide' : '')).join('')}</div>
+    <section class="story" id="gear"><h3>裝備預覽</h3><p class="hint">點一下就會換上，只是試穿，不會花金幣。</p>${gearRow(k, 'w')}${gearRow(k, 'o')}<button class="main" data-act="demo" data-k="${sty.skills[0].id}">▶ 穿這套出招</button></section>
     <section class="story"><h3>背景故事</h3>${l.story.map(t => `<p>${t}</p>`).join('')}${facts([['出身', l.from], ['擅長', l.good], ['罩門', l.bad]])}</section>
-    <section class="story"><h3>打法</h3><p>${j.how}</p></section>`);
+    <section class="story"><h3>${j.styles[1] ? sty.zh + '的' : ''}打法</h3><p>${sty.how}</p></section>`);
   setStage(STAGES[0], fit);
   if (t) { tryOn(t, i); $('#gear').scrollIntoView({ block: 'end' }); }
   if (m) demo(m, $(`.mvb[data-k="${m}"]`));

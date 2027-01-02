@@ -1,5 +1,5 @@
 'use strict';
-// 魔法師的八招。重點是從容：人幾乎不動，靜靜浮起，由一個個展開的魔法陣出手。
+// 賢者：元素魔法的八招。重點是從容：人幾乎不動，靜靜浮起，由一個個展開的魔法陣出手。
 const flame = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#2b2440" stroke-width="2.500" stroke-linejoin="round"><path d="M0-34q-2 16-14 26-12 14-8 28 6 16 22 16t22-16q4-14-8-28-12-10-14-26Z" fill="#ff7a3c"/><path d="M0-4q-10 12-10 20 2 12 10 12t10-12q0-8-10-20Z" fill="#ffd35a" stroke="none"/></g>`;
 const bolt = (x, top, h = 120) => `<path d="M${x} ${top}l-22 ${h * .5}h16l-14 ${h * .5} 42-${h * .6}h-18l16-${h * .4}Z" fill="#fff27a" stroke="#d89a1a" stroke-width="3" stroke-linejoin="round"/>`;
 const drop = (x, y) => `<path d="M${x - 34} ${y}q20-12 44-6l18 6-18 6q-24 6-44-6Z" fill="#7ad0f8" stroke="#2f6fa8" stroke-width="3"/>`;

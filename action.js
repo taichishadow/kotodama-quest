@@ -82,10 +82,27 @@ async function cutin(b, art, box, name, foe) {
 
 /* ---------- 主角出招 ---------- */
 const moveKind = key => ({ fire: 'fire', water: 'water', bolt: 'bolt' }[SKILLS[key].el] || (key === 'midare' ? 'petal' : key === 'ryusei' ? 'fire' : 'hit'));
-const AURA = { taichi: '#8fd6ff', samurai: '#ffd76a', mage: '#c9a6ff' };
+const AURA = { taichi: '#8fd6ff', hakkyoku: '#ff9a4a', katana: '#ffd76a', genso: '#c9a6ff' };
+const styleId = o => JOBS[o.job].styles[o.st || 0].id, auraOf = key => AURA[JOBS[SKILLS[key].job].styles[SKILLS[key].st].id];
+// 擺出流派的站姿；會兩種流派的職業再加一圈光暈
+function stand(o) {
+  const id = styleId(o), s = STANCE[id] || STAND;
+  for (const k of ['u', 'a', 'b', 'l']) $(JOINT[k]).style.transform = s === STAND ? '' : k === 'l' ? legs(s.l) : at(...s[k]);
+  $('#p').style.filter = JOBS[o.job].styles[1] ? `drop-shadow(0 0 3px ${AURA[id]})` : '';
+}
+// 換流派：轉一圈，轉到側面時換成新的架式
+async function shiftStyle(b) {
+  const o = look(), c = AURA[styleId(o)], swap = () => { $('#p').innerHTML = Art.hero(o); stand(o); };
+  if (calm.matches) { swap(); return wait(b, 200); }
+  Snd.fx('slash'); moveParts({ '#p': [[0, at(0)], [.35, at(0, -16, 0, sc(.06, 1.06))], [.7, at(0, 0, 0, sc(1.1, .88))], [1, at(0)]] }, 480 * SPEED, .7);
+  spawn([ring(88, 236, 46, c, 8), .3, 1, at(0, 0, 0, sc(.3, .1)), at(0, 0, 0, sc(1.7, .34))], 480 * SPEED);
+  await wait(b, 170); swap();
+  await wait(b, 170); dust(88); sparks([88, 180], 'hit', 8, 70, c); pop('p', style().zh);
+  await wait(b, 160);
+}
 // 播放招式，打中時呼叫 onHit，整套做完才回來。答錯時 ok=false，動作一樣但沒有力道。crit 是會心一擊
 async function playMove(b, key, ok, h, onHit, crit) {
-  const m = Moves[key](ok ? 1 : .15, h), sk = SKILLS[key], big = JOBS[sk.job].skills[7].id === key;
+  const m = Moves[key](ok ? 1 : .15, h), sk = SKILLS[key], big = sk.ult;
   if (calm.matches) { await wait(b, 250); onHit(m.sfx); return wait(b, 750); }
   if (big && ok) await cutin(b, Art.hero(b.look || look()), FACE, sk.jp);
   const ms = Math.max(1, m.ms * SPEED), list = [...moveParts(m.parts, ms, m.hit), ...m.fx.flatMap(x => spawn(x, ms))];
@@ -95,9 +112,9 @@ async function playMove(b, key, ok, h, onHit, crit) {
     const [t0, x0] = path[i - 1] || [t, x];
     if (m.trail || Math.abs(x - x0) < 26 || t - t0 > .25 || t0 > m.hit) return;
     later(b, m.ms * t0, () => dust(HERO[0] + x0));
-    [.35, .6, .85].forEach(f => later(b, m.ms * (t0 + (t - t0) * f), () => ghost(AURA[sk.job])));
+    [.35, .6, .85].forEach(f => later(b, m.ms * (t0 + (t - t0) * f), () => ghost(auraOf(key))));
   });
-  m.trail?.forEach(t => later(b, m.ms * t, () => ghost(AURA[sk.job])));
+  m.trail?.forEach(t => later(b, m.ms * t, () => ghost(auraOf(key))));
   m.taps?.forEach(([t, x, y]) => later(b, m.ms * t, () => { sparks([x, y], 'hit', 4, 34, '#fff3cf'); shake(2.5, 90); Snd.fx('tap'); }));
   await wait(b, m.ms * m.hit); onHit(m.sfx);
   if (ok && sk.power) {
@@ -178,11 +195,12 @@ function windup(b, heavy) {
 }
 function dropHold(b) { b.hold?.forEach(a => a.cancel()); b.hold = null; }
 
-// 格擋姿勢，三個職業不同
+// 格擋姿勢，每個流派不同
 const GUARD = {
   taichi: { a: [6, 0, -46], b: [34, 0, -130], fx: '<g fill="none" stroke-width="7" stroke-linecap="round"><path d="M0-34a34 34 0 0 1 0 68" stroke="#fff"/><path d="M0 34a34 34 0 0 1 0-68" stroke="#5fb0ff"/></g>', spin: 400, c: '#8fd6ff' },
-  samurai: { a: [-4, -2, -58], b: [26, -8, -120], fx: '<path d="M-6-44L8 0-6 44M-22-20L26 22M-22 20L26-22" fill="none" stroke="#fff3cf" stroke-width="6" stroke-linecap="round"/>', spin: 20, c: '#ffe26a' },
-  mage: { a: [10, -4, -6], b: [30, 0, -110], fx: '<path d="M0-46L38-23V23L0 46-38 23V-23Z" fill="#c9a6ff55" stroke="#e4d4ff" stroke-width="6"/><path d="M0-26L22-13V13L0 26-22 13V-13Z" fill="none" stroke="#fff" stroke-width="3"/>', spin: 30, c: '#c9a6ff' },
+  hakkyoku: { a: [-2, -4, -78], b: [26, -8, -150], fx: '<path d="M-16-40L16-40 40-16V16L16 40-16 40-40 16V-16Z" fill="#ff9a4a44" stroke="#ffd0a0" stroke-width="6"/><path d="M-22-22L22 22M22-22L-22 22" stroke="#fff" stroke-width="6" stroke-linecap="round"/>', spin: 22, c: '#ffb070' },
+  katana: { a: [-4, -2, -58], b: [26, -8, -120], fx: '<path d="M-6-44L8 0-6 44M-22-20L26 22M-22 20L26-22" fill="none" stroke="#fff3cf" stroke-width="6" stroke-linecap="round"/>', spin: 20, c: '#ffe26a' },
+  genso: { a: [10, -4, -6], b: [30, 0, -110], fx: '<path d="M0-46L38-23V23L0 46-38 23V-23Z" fill="#c9a6ff55" stroke="#e4d4ff" stroke-width="6"/><path d="M0-26L22-13V13L0 26-22 13V-13Z" fill="none" stroke="#fff" stroke-width="3"/>', spin: 30, c: '#c9a6ff' },
 };
 // 怪物真的打過來。打中的瞬間呼叫 onHit（算傷害），r 是剛才那題的結果
 async function foeStrike(b, r, heavy, onHit) {
@@ -193,11 +211,11 @@ async function foeStrike(b, r, heavy, onHit) {
   const how = m.turn ? (x, y = 0, r = 0, z = '') => at(x, y - 72, r, `translate(0px,72px) ${z}`) : at;
   const rows = [[0, how(14, 0, 7, sc(1.04))], ...m.f.map(([t, ...x]) => [t, how(...x)]), [1, how(0, 0, m.turn || 0)]];
   const list = [...moveParts({ '#f': rows }, ms, m.hit), ...m.fx.flatMap(x => spawn(x, ms))];
-  const gd = GUARD[S.job], pre = Math.min(160, len * m.hit);
+  const id = style().id, gd = GUARD[id], pre = Math.min(160, len * m.hit);
   await wait(b, len * m.hit - pre);
   if (r.ok) {
     const back = r.fast ? 4 : -16;
-    const parts = pose([[.16, { p: [-6, 0, 0, sc(1.05, .95)], a: gd.a, b: gd.b, l: 1.45 }], [.34, { p: [back], u: [0, 0, r.fast ? 8 : -8] }], [.66, { p: [back * .6], u: [0] }]]);
+    const parts = pose([[.16, { p: [-6, 0, 0, sc(1.05, .95)], a: gd.a, b: gd.b, l: 1.45 }], [.34, { p: [back], u: [0, 0, r.fast ? 8 : -8] }], [.66, { p: [back * .6], u: [0] }]], {}, STANCE[id]);
     delete parts['#f']; // 敵人正在出招，不要動到牠
     list.push(...moveParts(parts, 760 * SPEED, .16));
   }

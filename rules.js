@@ -1,65 +1,103 @@
 'use strict';
 // 職業、招式、裝備、關卡與數值。調難度改這裡。
-const MAX_LV = 30, RES_MAX = 5;
+const MAX_LV = 30, RES_MAX = 5, STYLE_LV = 5;
 const maxHp = lv => 60 + 10 * (lv - 1), atkOf = lv => 10 + 3 * (lv - 1), xpNeed = lv => 30 * lv;
 const TIER = [0, .12, .25]; // 第 1、2、3 階裝備的加成
 const EL = { fire: '火', water: '水', bolt: '雷' };
 
+// 每個職業有一到兩個流派（styles），第二個流派到 STYLE_LV 才開放。等級、經驗、裝備共用，技能點每派各算一份。
+// rule 是流派取得資源和戰鬥的規則：guard 格擋成功 [普通, 完美] 得多少；hit 攻擊答對 [普通, 爆擊] 得多少（連擊只算第一下）；
+// each 每答對一題得多少；miss 答錯扣多少；base 用不耗資源的招式答對得多少；combo 每 1 點資源加多少威力；crit 爆擊倍率；counter 格擋後反擊
 // 招式依序是：根、左1、右1、左2、右2、左3、右3、奧義。左右兩條路線各自往下學。
 // power 威力；hits 連擊；all 耗盡全部資源並乘上數量；heal 回復比例；charge 下一擊倍率；
 // guard 下次受傷減半且作答時間 +4 秒；weaken 敵人兩回合攻擊力下降；el 屬性
 const JOBS = {
   taichi: {
-    zh: '太極武術家', jp: '太極拳士', res: '氣', start: 0, tip: '格擋累積「氣」，借力反擊',
-    how: '<b>格擋</b>會反擊並累積氣，2.5 秒內答對更強。存夠氣再放大招。',
-    skills: [
-      { id: 'suishu', jp: '推手', yomi: 'すいしゅ', cost: 0, lv: 1, zh: '貼身黏住，再近身一推', power: 1 },
-      { id: 'unshu', jp: '雲手', yomi: 'うんしゅ', cost: 1, lv: 2, zh: '攻擊並回復 20% 體力', power: .7, heal: .2 },
-      { id: 'tanben', jp: '単鞭', yomi: 'たんべん', cost: 2, lv: 3, zh: '二連擊，第二題限時', power: 1.3, hits: 2 },
-      { id: 'hakkei', jp: '発勁', yomi: 'はっけい', cost: 3, lv: 4, zh: '耗盡所有氣，越多越痛', power: .9, all: true },
-      { id: 'enshu', jp: '掩手肱捶', yomi: 'えんしゅこうすい', cost: 2, lv: 6, zh: '纏絲一拳，單發重擊', power: 2.5 },
-      { id: 'hakkaku', jp: '白鶴亮翅', yomi: 'はっかくりょうし', cost: 1, lv: 8, zh: '護身：下次受傷減半、反擊三倍', power: .8, guard: true },
-      { id: 'kongo', jp: '金剛搗碓', yomi: 'こんごうとうたい', cost: 3, lv: 10, zh: '震地，敵人兩回合變弱', power: 2.9, weaken: true },
-      { id: 'inyo', jp: '陰陽', yomi: 'いんよう', cost: 5, lv: 13, zh: '奧義：重創並回復 30% 體力', power: 5.2, heal: .3 },
+    zh: '武術家', jp: '武術家', yomi: 'ぶじゅつか', res: '氣', start: 0, tip: '太極以柔克剛，八極貼身爆發',
+    styles: [
+      {
+        id: 'taichi', zh: '太極拳', jp: '太極拳', tip: '格擋累積「氣」，借力反擊',
+        how: '<b>格擋</b>會反擊並累積氣，2.5 秒內答對更強。存夠氣再放大招。',
+        rule: { guard: [1, 2], counter: true },
+        skills: [
+          { id: 'suishu', jp: '推手', yomi: 'すいしゅ', cost: 0, lv: 1, zh: '貼身黏住，再近身一推', power: 1 },
+          { id: 'unshu', jp: '雲手', yomi: 'うんしゅ', cost: 1, lv: 2, zh: '攻擊並回復 20% 體力', power: .7, heal: .2 },
+          { id: 'tanben', jp: '単鞭', yomi: 'たんべん', cost: 2, lv: 3, zh: '二連擊，第二題限時', power: 1.3, hits: 2 },
+          { id: 'hakkei', jp: '発勁', yomi: 'はっけい', cost: 3, lv: 4, zh: '耗盡所有氣，越多越痛', power: .9, all: true },
+          { id: 'enshu', jp: '掩手肱捶', yomi: 'えんしゅこうすい', cost: 2, lv: 6, zh: '纏絲一拳，單發重擊', power: 2.5 },
+          { id: 'hakkaku', jp: '白鶴亮翅', yomi: 'はっかくりょうし', cost: 1, lv: 8, zh: '護身：下次受傷減半、反擊三倍', power: .8, guard: true },
+          { id: 'kongo', jp: '金剛搗碓', yomi: 'こんごうとうたい', cost: 3, lv: 10, zh: '震地，敵人兩回合變弱', power: 2.9, weaken: true },
+          { id: 'inyo', jp: '陰陽', yomi: 'いんよう', cost: 5, lv: 13, zh: '奧義：重創並回復 30% 體力', power: 5.2, heal: .3 },
+        ],
+      },
+      {
+        id: 'hakkyoku', zh: '八極拳', jp: '八極拳', tip: '攻擊累積「氣」，貼身爆發',
+        how: '<b>攻擊答對</b>氣 +1，<b>爆擊 +2</b>。格擋只能減傷，不會反擊，所以要搶先把敵人打倒。先用「震脚」蓄力，再接重擊最痛。',
+        rule: { hit: [1, 2] },
+        skills: [
+          { id: 'shosui', jp: '衝捶', yomi: 'しょうすい', cost: 0, lv: 1, zh: '踏步衝進去，直直一拳', power: 1.3 },
+          { id: 'shinkyaku', jp: '震脚', yomi: 'しんきゃく', cost: 0, lv: 2, zh: '蓄力：下一擊威力 2.2 倍', power: 0, charge: 2.2 },
+          { id: 'chushin', jp: '頂心肘', yomi: 'ちょうしんちゅう', cost: 1, lv: 3, zh: '瞬間貼身，一記肘擊', power: 2.1 },
+          { id: 'sodosho', jp: '双撞掌', yomi: 'そうどうしょう', cost: 2, lv: 4, zh: '敵人兩回合變弱', power: 2.7, weaken: true },
+          { id: 'renkan', jp: '連環腿', yomi: 'れんかんたい', cost: 2, lv: 6, zh: '飛踢二連擊，第二題限時', power: 1.55, hits: 2 },
+          { id: 'tetsuzan', jp: '鉄山靠', yomi: 'てつざんこう', cost: 2, lv: 8, zh: '用背撞，單發重擊', power: 3 },
+          { id: 'tsuten', jp: '立地通天炮', yomi: 'りっちつうてんほう', cost: 3, lv: 10, zh: '往上轟，把敵人打飛', power: 4 },
+          { id: 'mouko', jp: '猛虎硬爬山', yomi: 'もうここうはざん', cost: 3, lv: 13, zh: '奧義：耗盡氣連續猛攻', power: 1.3, all: true },
+        ],
+      },
     ],
     weapons: [['布の腕輪', '布手環'], ['翡翠の腕輪', '翡翠手環'], ['龍の籠手', '龍之護手']],
     outfits: [['白い道着', '白色練功服'], ['黒い道着', '黑色練功服'], ['紅い長衣', '紅色長衣']],
   },
   samurai: {
-    zh: '日本武士', jp: '侍', res: '剣気', start: 0, tip: '連續答對累積剣気，一擊必殺',
-    how: '<b>每答對一題</b>剣気 +1，也讓攻擊更強；<b>答錯就歸零</b>。用「構え」蓄力，再一刀決勝負。',
-    skills: [
-      { id: 'kesa', jp: '袈裟斬り', yomi: 'けさぎり', cost: 0, lv: 1, zh: '斜劈一刀', power: 1 },
-      { id: 'kamae', jp: '構え', yomi: 'かまえ', cost: 0, lv: 2, zh: '蓄力：下一擊威力 2.4 倍', power: 0, charge: 2.4 },
-      { id: 'tsuki', jp: '突き', yomi: 'つき', cost: 1, lv: 3, zh: '瞬間突刺', power: 1.6 },
-      { id: 'mikiri', jp: '見切り', yomi: 'みきり', cost: 1, lv: 4, zh: '閃身一斬，下次受傷減半', power: .9, guard: true },
-      { id: 'tsubame', jp: '燕返し', yomi: 'つばめがえし', cost: 2, lv: 6, zh: '二連斬，第二題限時', power: 1.25, hits: 2 },
-      { id: 'tsukikage', jp: '月影', yomi: 'つきかげ', cost: 2, lv: 8, zh: '月下一斬，回復 20% 體力', power: 1.6, heal: .2 },
-      { id: 'midare', jp: '乱れ桜', yomi: 'みだれざくら', cost: 3, lv: 10, zh: '三連斬，後兩題限時', power: 1.1, hits: 3 },
-      { id: 'iai', jp: '居合斬り', yomi: 'いあいぎり', cost: 3, lv: 13, zh: '奧義：耗盡剣気的一閃', power: 1, all: true },
+    zh: '武士', jp: '侍', yomi: 'さむらい', res: '剣気', start: 0, tip: '連續答對累積剣気，一擊必殺',
+    styles: [
+      {
+        id: 'katana', zh: '武士刀', jp: '刀', tip: '連續答對累積剣気，一擊必殺',
+        how: '<b>每答對一題</b>剣気 +1，也讓攻擊更強；<b>答錯就歸零</b>。用「構え」蓄力，再一刀決勝負。',
+        rule: { each: 1, miss: 5, combo: .08, crit: 1.7 },
+        skills: [
+          { id: 'kesa', jp: '袈裟斬り', yomi: 'けさぎり', cost: 0, lv: 1, zh: '斜劈一刀', power: 1 },
+          { id: 'kamae', jp: '構え', yomi: 'かまえ', cost: 0, lv: 2, zh: '蓄力：下一擊威力 2.4 倍', power: 0, charge: 2.4 },
+          { id: 'tsuki', jp: '突き', yomi: 'つき', cost: 1, lv: 3, zh: '瞬間突刺', power: 1.6 },
+          { id: 'mikiri', jp: '見切り', yomi: 'みきり', cost: 1, lv: 4, zh: '閃身一斬，下次受傷減半', power: .9, guard: true },
+          { id: 'tsubame', jp: '燕返し', yomi: 'つばめがえし', cost: 2, lv: 6, zh: '二連斬，第二題限時', power: 1.25, hits: 2 },
+          { id: 'tsukikage', jp: '月影', yomi: 'つきかげ', cost: 2, lv: 8, zh: '月下一斬，回復 20% 體力', power: 1.6, heal: .2 },
+          { id: 'midare', jp: '乱れ桜', yomi: 'みだれざくら', cost: 3, lv: 10, zh: '三連斬，後兩題限時', power: 1.1, hits: 3 },
+          { id: 'iai', jp: '居合斬り', yomi: 'いあいぎり', cost: 3, lv: 13, zh: '奧義：耗盡剣気的一閃', power: 1, all: true },
+        ],
+      },
     ],
     weapons: [['無銘の打刀', '無名打刀'], ['業物の打刀', '名匠打刀'], ['妖刀・村雨', '妖刀村雨']],
     outfits: [['藍の着物', '靛藍和服'], ['臙脂の着物', '胭脂和服'], ['白銀の羽織', '白銀羽織']],
   },
   mage: {
-    zh: '魔法師', jp: '魔法使い', res: '魔力', start: 2, tip: '火、水、雷，打中弱點更痛',
-    how: '看準敵人的<b>弱點屬性</b>，威力 1.4 倍。你常會遇到<b>排列假名</b>的題目，那是咒文，答對再多 15%。火の玉答對會回復魔力。',
-    skills: [
-      { id: 'hinotama', jp: '火の玉', yomi: 'ひのたま', cost: 0, lv: 1, zh: '火球，答對回復 1 魔力', power: 1, el: 'fire' },
-      { id: 'mizunoya', jp: '水の矢', yomi: 'みずのや', cost: 1, lv: 2, zh: '三支水箭', power: 1.3, el: 'water' },
-      { id: 'ikazuchi', jp: '雷', yomi: 'いかずち', cost: 1, lv: 3, zh: '召喚落雷', power: 1.3, el: 'bolt' },
-      { id: 'iyashi', jp: '癒やし', yomi: 'いやし', cost: 2, lv: 4, zh: '回復 45% 體力', power: 0, heal: .45 },
-      { id: 'kaen', jp: '火炎嵐', yomi: 'かえんあらし', cost: 2, lv: 6, zh: '火焰二連擊，第二題限時', power: 1, hits: 2, el: 'fire' },
-      { id: 'koori', jp: '氷の壁', yomi: 'こおりのかべ', cost: 1, lv: 8, zh: '冰牆護身，下次受傷減半', power: .9, guard: true, el: 'water' },
-      { id: 'inazuma', jp: '稲妻', yomi: 'いなずま', cost: 3, lv: 10, zh: '雷擊，敵人兩回合變弱', power: 2, weaken: true, el: 'bolt' },
-      { id: 'ryusei', jp: '流星', yomi: 'りゅうせい', cost: 3, lv: 13, zh: '奧義：耗盡魔力召喚流星', power: .95, all: true },
+    zh: '賢者', jp: '賢者', yomi: 'けんじゃ', res: '魔力', start: 2, tip: '火、水、雷，打中弱點更痛',
+    styles: [
+      {
+        id: 'genso', zh: '元素魔法', jp: '元素魔法', tip: '火、水、雷，打中弱點更痛',
+        how: '看準敵人的<b>弱點屬性</b>，威力 1.4 倍。你常會遇到<b>排列假名</b>的題目，那是咒文，答對再多 15%。火の玉答對會回復魔力。',
+        rule: { guard: [1, 1], base: 1 },
+        skills: [
+          { id: 'hinotama', jp: '火の玉', yomi: 'ひのたま', cost: 0, lv: 1, zh: '火球，答對回復 1 魔力', power: 1, el: 'fire' },
+          { id: 'mizunoya', jp: '水の矢', yomi: 'みずのや', cost: 1, lv: 2, zh: '三支水箭', power: 1.3, el: 'water' },
+          { id: 'ikazuchi', jp: '雷', yomi: 'いかずち', cost: 1, lv: 3, zh: '召喚落雷', power: 1.3, el: 'bolt' },
+          { id: 'iyashi', jp: '癒やし', yomi: 'いやし', cost: 2, lv: 4, zh: '回復 45% 體力', power: 0, heal: .45 },
+          { id: 'kaen', jp: '火炎嵐', yomi: 'かえんあらし', cost: 2, lv: 6, zh: '火焰二連擊，第二題限時', power: 1, hits: 2, el: 'fire' },
+          { id: 'koori', jp: '氷の壁', yomi: 'こおりのかべ', cost: 1, lv: 8, zh: '冰牆護身，下次受傷減半', power: .9, guard: true, el: 'water' },
+          { id: 'inazuma', jp: '稲妻', yomi: 'いなずま', cost: 3, lv: 10, zh: '雷擊，敵人兩回合變弱', power: 2, weaken: true, el: 'bolt' },
+          { id: 'ryusei', jp: '流星', yomi: 'りゅうせい', cost: 3, lv: 13, zh: '奧義：耗盡魔力召喚流星', power: .95, all: true },
+        ],
+      },
     ],
     weapons: [['木の杖', '木杖'], ['月の杖', '月之杖'], ['星の杖', '星之杖']],
     outfits: [['紫のローブ', '紫色長袍'], ['碧のローブ', '碧色長袍'], ['星空のローブ', '星空長袍']],
   },
 };
-const SKILLS = {};
-for (const j in JOBS) JOBS[j].skills.forEach((s, i) => { SKILLS[s.id] = { ...s, job: j, need: i < 1 ? [] : i < 3 ? [JOBS[j].skills[0].id] : i < 7 ? [JOBS[j].skills[i - 2].id] : [JOBS[j].skills[5].id, JOBS[j].skills[6].id] }; });
+const SKILLS = {}; // st 是第幾個流派，ult 是奧義
+for (const j in JOBS) JOBS[j].styles.forEach(({ skills }, st) => skills.forEach((s, i) => {
+  SKILLS[s.id] = { ...s, job: j, st, ult: i === 7, need: i < 1 ? [] : i < 3 ? [skills[0].id] : i < 7 ? [skills[i - 2].id] : [skills[5].id, skills[6].id] };
+}));
 
 const PRICE = { w: [0, 350, 1200], o: [0, 300, 1000] };
 const POTIONS = [

@@ -1,5 +1,5 @@
 'use strict';
-// 太極武術家的八招。重點是腳步貼地滑行、身形拖出殘影、借力畫圓，以及踩在屏風頂上的輕功。
+// 武術家：太極拳的八招。重點是腳步貼地滑行、身形拖出殘影、借力畫圓，以及踩在屏風頂上的輕功。
 const glow = (x, y, r, c = '#bfe6ff', w = 5) => `<g fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"><path d="M${x} ${y - r}a${r} ${r} 0 0 1 ${r} ${r}M${x} ${y + r}a${r} ${r} 0 0 1 ${-r} ${-r}"/><path d="M${x + r - 8} ${y - 8}l8 9 8-9M${x - r - 8} ${y + 8}l8-9 8 9"/></g>`; // 帶箭頭的圓，表示力的走向
 const palm = (x, y, c = '#fff6c9') => `<path d="M${x - 20} ${y - 22}q34 22 0 44 52-6 52-22t-52-22Z" fill="${c}" stroke="#f0b93a" stroke-width="3"/>`; // 掌風
 const wake = (y, c = '#fff') => `<path d="M30 ${y}h130M58 ${y + 9}h120M14 ${y + 17}h90" stroke="${c}" stroke-width="3" stroke-linecap="round" opacity=".8"/>`; // 貼地滑行的氣流

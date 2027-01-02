@@ -124,7 +124,7 @@ async function playTo(t) {
   const i = +film[4], [, text, s, code, moves] = TAKES[i];
   if (!F) {
     const { job, lv = 1, sex = 'm', ...rest } = s, tier = lv > 9 ? 2 : 0;
-    const slot = { v: 1, name: '旅人', sex, job, jobs: { [job]: { lv, skills: JOBS[job].skills.filter(k => k.lv <= lv).map(k => k.id) } }, gold: 320, ts: 1767200000000, gear: Object.fromEntries(Object.keys(JOBS).map(k => [k, { w: tier, o: tier, wo: tier, oo: tier }])), ...rest };
+    const slot = { v: 1, name: '旅人', sex, job, jobs: { [job]: { lv, skills: JOBS[job].styles[0].skills.filter(k => k.lv <= lv).map(k => k.id) } }, gold: 320, ts: 1767200000000, gear: Object.fromEntries(Object.keys(JOBS).map(k => [k, { w: tier, o: tier, wo: tier, oo: tier }])), ...rest };
     localStorage.setItem('kotodama-quest', JSON.stringify({ slots: [slot, null, null], set: { music: false, sfx: false, voice: true, relax: false } }));
     stage.innerHTML = `<div id="play"><div class="cap"><div>${text}</div></div><iframe></iframe></div>`;
     await new Promise(r => { $('iframe').onload = r; $('iframe').src = '../index.html'; }); F = $('iframe').contentWindow; await F.document.fonts.ready;

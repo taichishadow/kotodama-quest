@@ -16,13 +16,16 @@ const Moves = {};
 // 簡寫：每列是 [時間, {要改變的關節}]，沒寫的關節維持上一列的姿勢，頭尾自動回到站姿。
 // p 整個人、u 上半身、a 前手、b 後手、f 敵人：[x, y, 角度, 縮放]；l 步幅（1 是站立）
 const STAND = { p: [0], u: [0], a: [0], b: [0], f: [0], l: 1 };
+// 流派自己的站姿，沒寫的就是一般站姿。招式從這裡開始，也回到這裡
+const STANCE = { hakkyoku: { ...STAND, u: [0, 4, 4], a: [2, 0, -34], b: [16, 2, -84], l: 1.35 } };
+const legs = l => Array.isArray(l) ? at(...l) : at(0, 0, 0, `scale(${l},1)`); // 踢腿時寫成 [x, y, 角度, 縮放]
 const JOINT = { p: '#p', u: '#p .upper', a: '#p .arm', b: '#p .armB', f: '#f', l: '#p .legs' };
-function pose(rows, end) { // end：結尾若轉了整圈，寫 360 就不會倒轉回來
-  const parts = {}; let cur = STAND;
+function pose(rows, end, base = STAND) { // end：結尾若轉了整圈，寫 360 就不會倒轉回來
+  const parts = {}; let cur = base;
   for (const k in JOINT) parts[JOINT[k]] = [];
-  [[0, {}], ...rows, [1, { ...STAND, ...end }]].forEach(([t, o]) => {
+  [[0, {}], ...rows, [1, { ...base, ...end }]].forEach(([t, o]) => {
     cur = { ...cur, ...o };
-    for (const k in JOINT) parts[JOINT[k]].push([t, k === 'l' ? at(0, 0, 0, `scale(${cur.l},1)`) : at(...cur[k])]);
+    for (const k in JOINT) parts[JOINT[k]].push([t, k === 'l' ? legs(cur.l) : at(...cur[k])]);
   });
   return parts;
 }

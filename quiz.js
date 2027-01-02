@@ -31,7 +31,7 @@ function orders(it) {
 }
 
 const HEAD = { read: '怎麼唸？', find: '哪一個是這個音？', pair: '同音的平假名是？', mean: '是什麼意思？', from: '日語怎麼說？', yomi: '這個漢字怎麼唸？', build: '排出這個單字', buildk: '排出讀音', order: '排成正確的句子', fill: '空格要填什麼？', smean: '這句話是什麼意思？', hear: '聽到哪一個？', hearm: '聽到的是什麼意思？' };
-// quick 是限時快答，只出選擇題；spell 是魔法師，多出排列題；only 指定題型，from 限定干擾選項的範圍
+// quick 是限時快答，只出選擇題；spell 是賢者，多出排列題；only 指定題型，from 限定干擾選項的範圍
 function makeQ(it, quick, spell, { only, from } = {}) {
   const talk = !quick && Snd.canSpeak(), build = spell ? 5 : 2, kinds = [];
   const add = (k, n = 1) => { while (n-- > 0) kinds.push(k); };

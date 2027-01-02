@@ -25,7 +25,7 @@ const saya = w => `<path d="M56 108Q28 112 1 131l4 7Q32 121 58 117Z" fill="${KAT
 Art.hero = ({ sex = 'm', job = 'taichi', w = 0, o = 0 } = {}) => {
   const f = sex === 'f', hair = f ? '#5a3a2e' : '#2f2b45', skin = '#ffd9b8', [top1, trim, low] = WEAR[job][o];
   const sleeve = 'M76 86q20 2 27 10l-5 9q-10-6-24-4Z', sleeveB = 'M44 88Q26 96 30 110l9 3q0-9 12-13Z';
-  const wide = job !== 'taichi'; // 武士和法師是寬袖
+  const wide = job !== 'taichi'; // 武士和賢者是寬袖
   const legs = {
     taichi: `<path d="M44 112l-10 30h19l8-22 10 22h19l-12-30Z" fill="${low}"/><path d="M32 142h22v5H29ZM70 142h20l3 5H70Z" fill="#1d1f33"/>`,
     samurai: `<path d="M34 142h18v5H30ZM72 142h18l3 5H72Z" fill="#e8d3a8"/><path d="M43 112L28 142h30l3-16 4 16h30L80 112Z" fill="${low}"/><path d="M50 118l-7 22M72 118l8 22" fill="none" stroke-width="2"/>`,
