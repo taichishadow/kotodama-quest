@@ -18,9 +18,11 @@ function moveParts(parts, ms, hit, fill = 'none') {
 // 特效，格式同 moves.js 的 fx
 function spawn([svg, from, to, a, z, ease, behind], ms) {
   const g = svgNode(svg, 'mv', behind ? '#bx' : '#fx');
-  const an = g.animate([{ transform: a, opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .7 }, { transform: z, opacity: 0 }], { delay: from * ms, duration: Math.max(1, (to - from) * ms), fill: 'both', easing: ease || 'linear' });
-  an.onfinish = () => g.remove();
-  return an;
+  const time = { delay: from * ms, duration: Math.max(1, (to - from) * ms), fill: 'both' };
+  // 淡入淡出分開算，才不會被移動的曲線一起加速
+  const fade = g.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .75 }, { opacity: 0 }], time);
+  fade.onfinish = () => g.remove();
+  return [fade, g.animate([{ transform: a }, { transform: z }], { ...time, easing: ease || 'linear' })];
 }
 function particle(html, from, to, ms, delay = 0, ease = OUT) {
   const g = svgNode(html, 'pt', '#fx');
@@ -86,15 +88,17 @@ async function playMove(b, key, ok, h, onHit, crit) {
   const m = Moves[key](ok ? 1 : .15, h), sk = SKILLS[key], big = JOBS[sk.job].skills[7].id === key;
   if (calm.matches) { await wait(b, 250); onHit(m.sfx); return wait(b, 750); }
   if (big && ok) await cutin(b, Art.hero(look()), FACE, sk.jp);
-  const ms = Math.max(1, m.ms * SPEED), list = [...moveParts(m.parts, ms, m.hit), ...m.fx.map(x => spawn(x, ms))];
+  const ms = Math.max(1, m.ms * SPEED), list = [...moveParts(m.parts, ms, m.hit), ...m.fx.flatMap(x => spawn(x, ms))];
   // 位移快的時候留下殘影和塵土
   const path = m.parts['#p'].map(([t, s]) => [t, parseFloat(s.slice(10))]);
   path.forEach(([t, x], i) => {
     const [t0, x0] = path[i - 1] || [t, x];
-    if (Math.abs(x - x0) < 26 || t - t0 > .25 || t0 > m.hit) return;
+    if (m.trail || Math.abs(x - x0) < 26 || t - t0 > .25 || t0 > m.hit) return;
     later(b, m.ms * t0, () => dust(HERO[0] + x0));
     [.35, .6, .85].forEach(f => later(b, m.ms * (t0 + (t - t0) * f), () => ghost(AURA[sk.job])));
   });
+  m.trail?.forEach(t => later(b, m.ms * t, () => ghost(AURA[sk.job])));
+  m.taps?.forEach(([t, x, y]) => later(b, m.ms * t, () => { sparks([x, y], 'hit', 4, 34, '#fff3cf'); shake(2.5, 90); Snd.fx('tap'); }));
   await wait(b, m.ms * m.hit); onHit(m.sfx);
   if (ok && sk.power) {
     const kind = moveKind(key), heavy = big || m.quake;
@@ -188,7 +192,7 @@ async function foeStrike(b, r, heavy, onHit) {
   // 會翻滾的繞著身體中心轉，不然會鑽進地底
   const how = m.turn ? (x, y = 0, r = 0, z = '') => at(x, y - 72, r, `translate(0px,72px) ${z}`) : at;
   const rows = [[0, how(14, 0, 7, sc(1.04))], ...m.f.map(([t, ...x]) => [t, how(...x)]), [1, how(0, 0, m.turn || 0)]];
-  const list = [...moveParts({ '#f': rows }, ms, m.hit), ...m.fx.map(x => spawn(x, ms))];
+  const list = [...moveParts({ '#f': rows }, ms, m.hit), ...m.fx.flatMap(x => spawn(x, ms))];
   const gd = GUARD[S.job], pre = Math.min(160, len * m.hit);
   await wait(b, len * m.hit - pre);
   if (r.ok) {
