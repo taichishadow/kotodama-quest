@@ -4,7 +4,7 @@
 body{margin:0;background:#232946;color:var(--ink);font:16px/1.55 Huninn,"PingFang TC","Microsoft JhengHei",sans-serif}
 [lang=ja]{font-family:var(--jp)}
 #app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;padding:12px 16px calc(20px + env(safe-area-inset-bottom));background:var(--paper);display:flex;flex-direction:column;gap:12px}
-h1,h2,h3,p,ol{margin:0}h3{font-size:1rem}ol{padding-left:1.3em}small{font-size:.8rem;color:var(--soft)}
+h1,h2,h3,p,ol,ul{margin:0}h3{font-size:1rem}ol,ul{padding-left:1.3em}small{font-size:.8rem;color:var(--soft)}
 button,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;touch-action:manipulation}
 button:active:not(:disabled){transform:translateY(2px)}

@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.4.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.4.1<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 let draft = {};
 function create() {
@@ -40,7 +40,7 @@ function create() {
 }
 const howTo = () => popup(S.easy ? `<h3>${jobInfo().zh}的打法</h3><ol><li><b>先練習再開戰</b>：每一關先用圖像記住假名，一次只學一行。</li><li><b>選招式、答日語</b>：答對就命中。沒有時間限制，慢慢想。</li><li><b>敵人攻擊時</b>：答對就能格擋。</li><li><b>忘記了就按「💡 提示」</b>。不看提示就答對，會爆擊或完美格擋！</li><li>${jobInfo().how.replace('2.5 秒內答對', '不看提示就答對')}</li></ol><p>這個模式可以在設定開關。</p><button class="main" data-act="close">知道了</button>` : `<h3>${jobInfo().zh}的打法</h3><ol><li><b>選招式、答日語</b>：答對就命中，答得快會爆擊。</li><li><b>敵人攻擊時快答</b>：答對就能格擋。</li><li>${jobInfo().how}</li></ol><p>每升一級有 1 點技能點，可以到「技能」學新招。覺得限時太緊張，可以在設定開啟「悠閒模式」。</p><button class="main" data-act="close">知道了</button>`);
 function begin() {
-  S = DB.slots[slot] = cleanSlot({ v: 1, name: $('#name').value.trim(), sex: draft.sex, job: draft.job, easy: draft.kana === 'easy' });
+  S = DB.slots[slot] = cleanSlot({ v: 1, name: $('#name').value.trim(), sex: draft.sex, job: draft.job, easy: draft.kana === 'easy', news: NEWS });
   save(); zone = 0;
   if (draft.kana === '1') return exam();
   map(); howTo();
@@ -88,6 +88,13 @@ function idleCheck() {
   S.gold += r.gold; const up = gainXp(r.xp); save(); map();
   const m = Math.round(r.h * 60);
   popup(`<h3>離線修練</h3><p>你不在的時候，${esc(S.name)}修練了 ${m >= 60 ? `${Math.floor(m / 60)} 小時` : ''}${m % 60 ? ` ${m % 60} 分` : ''}${r.h >= 8 ? '（上限）' : ''}。</p><p class="up">金幣 +${r.gold}　經驗 +${r.xp}${up ? `　升到 Lv ${job().lv}！` : ''}</p><button class="main" data-act="close">收下</button>`);
+}
+
+/* ---------- 改版說明：每個舊存檔只出現一次 ---------- */
+const NEWS = 1;
+function news() {
+  if (S.news >= NEWS || S.easy || S.clear[11]) return idleCheck(); // 已經打完假名的人用不到
+  popup(`<h3>新功能：「完全沒學過」模式</h3><p>五十音還不熟，或看不懂羅馬拼音嗎？這個模式會從頭教你：</p><ul><li>用<b>注音</b>標發音，不用看羅馬拼音</li><li>平假名有<b>圖像聯想</b>，例如 く 😭 像張大嘴在哭</li><li>開戰前先<b>一行一行練習</b></li><li><b>不限時</b>，忘了可以看提示</li></ul><p>等級和進度都會保留。之後想開或關，按右上角的 <b>⚙ 設定</b>。</p><button class="main" data-act="news" data-v="1">打開這個模式</button><button data-act="news" data-v="" data-esc>不用，維持原本的玩法</button>`);
 }
 
 /* ---------- 課前修行：先認識新內容再開打 ---------- */
@@ -194,7 +201,7 @@ const ACT = {
   book: d => book(+d.i || 0), zone: d => { zone = +d.i; map(); },
   create: d => { slot = +d.i; draft = { sex: 'm', job: 'taichi', name: '', kana: '' }; create(); },
   draft: d => { draft.name = $('#name').value; draft[d.k] = d.v; const y = window.scrollY; create(); window.scrollTo(0, y); },
-  load: d => { slot = +d.i; S = DB.slots[slot]; zone = Math.min(4, Math.floor(Math.max(0, S.clear.findLastIndex(Boolean) + 1) / 6)); map(); idleCheck(); },
+  load: d => { slot = +d.i; S = DB.slots[slot]; zone = Math.min(4, Math.floor(Math.max(0, S.clear.findLastIndex(Boolean) + 1) / 6)); map(); news(); },
   setjob: d => setJob(d.k),
   boost: d => { const j = job(); if (points() && j.skills.includes(d.k) && (j.up[d.k] || 0) < 2) { j.up[d.k] = (j.up[d.k] || 0) + 1; const y = window.scrollY; save(); skills(); window.scrollTo(0, y); } },
   buy: d => { const g = gearOf(), i = +d.i, c = PRICE[d.k][i]; if (i === g[d.k + 'o'] + 1 && S.gold >= c) { S.gold -= c; g[d.k + 'o'] = i; g[d.k] = i; reshop(); Snd.fx('win'); } },
@@ -215,6 +222,7 @@ const ACT = {
     if (S?.easy && it.type === 'kana') popup(`${kanaCard(it)}<div class="row"><button data-act="say" data-id="${it.id}">🔊 再聽一次</button><button class="main" data-act="close">關閉</button></div>`);
     Snd.say(it);
   },
+  news: d => { S.news = NEWS; if (d.v) S.easy = true; closePopup(); idleCheck(); save(); if (d.v) toast('已打開！點一個關卡開始練習'); }, // 先結算離線修練再存檔，save 會更新時間
   drill: d => drill(+d.g, +d.i),
   easy: (d, el) => { S.easy = !S.easy; el.setAttribute('aria-checked', S.easy); save(); if (app.className === 'lesson') lesson(lessonAt); if (app.className === 'book') book(); },
   stage: d => lesson(+d.i), fight: d => battle(+d.i), revenge: () => grudges().length ? battle(-1) : map(), train: d => train(d.k),
@@ -228,7 +236,7 @@ document.addEventListener('click', e => {
   ACT[b.dataset.act](b.dataset, b);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !modal.hidden) return closePopup();
+  if (e.key === 'Escape' && !modal.hidden) { const b = $('[data-esc]', modal); return b ? b.click() : closePopup(); }
   if (!modal.hidden || e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
   if (/^[1-8]$/.test(e.key)) ($(`[data-o="${e.key - 1}"]`) || $$('.skills [data-k]')[e.key - 1])?.click();
   if (e.key === 'Backspace') $('[data-del]')?.click();

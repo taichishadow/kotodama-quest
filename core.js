@@ -37,7 +37,7 @@ function cleanSlot(o) {
     v: 1, name: String(o.name || '旅人').slice(0, 10), sex: o.sex === 'f' ? 'f' : 'm', job, jobs, gear,
     pot: [0, 1].map(i => num(o.pot?.[i], 0, POT_MAX, i ? 0 : 2)), gold: num(o.gold, 0, 1e9, 0), items,
     clear: STAGES.map((_, i) => num(o.clear?.[i], 0, 3, 0)), ts: num(o.ts, 0, 1e14, 0),
-    easy: o.easy === true, drill: Array.isArray(o.drill) ? [...new Set(o.drill)].filter(k => typeof k === 'string' && Object.hasOwn(ITEMS, 'k' + k)) : [], // 「完全沒學過」模式、練過的行
+    news: num(o.news, 0, 99, 0), easy: o.easy === true, drill: Array.isArray(o.drill) ? [...new Set(o.drill)].filter(k => typeof k === 'string' && Object.hasOwn(ITEMS, 'k' + k)) : [], // 「完全沒學過」模式、練過的行
   };
 }
 const DB = { slots: [null, null, null], set: { music: true, sfx: true, voice: true, relax: false } };
