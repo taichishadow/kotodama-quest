@@ -95,9 +95,10 @@ function pals(z = palZone) {
     ${STAGES.filter(s => s.zone === z).map(s => {
       const g = s.g, lv = palLv(g), known = S.clear[g] > 0, t = PAL_TYPES[PAL_OF[g]], on = S.pal === g;
       const info = known ? `<b>${ja(rb(s))}</b><small>${s.zh}・${t.zh}型${lv ? `　Lv ${lv}` : ''}</small><small>${palDoes(g, lv || 1)}</small>${lv && lv < 3 ? `<small>下一級：${palDoes(g, lv + 1)}</small>` : ''}` : '<b>？？？</b><small>還沒遇過</small>';
+      const more = known ? `<button data-act="foe" data-i="${g}">介紹</button>` : '';
       const btn = lv ? `<button data-act="usepal" data-i="${g}" aria-pressed="${on}">${on ? '出戰中' : '出戰'}</button>${lv < 3 ? `<button data-act="uppal" data-i="${g}" ${S.charm >= PAL_COST[lv] ? '' : 'disabled'}>升級<br><small>御守 ${PAL_COST[lv]}</small></button>` : ''}`
         : canCatch(g) ? `<button class="main" data-act="catch" data-i="${g}" ${S.charm >= PAL_COST[0] ? '' : 'disabled'}>收服<br><small>御守 ${PAL_COST[0]}</small></button>` : known ? '<small class="need">打贏並拿到<br>2 星就能收服</small>' : '';
-      return `<section class="sk pal ${lv ? 'has' : 'not'}${known ? '' : ' dark'}">${palIcon(s)}<div>${info}</div><span class="btns">${btn}</span></section>`; }).join('')}`);
+      return `<section class="sk pal ${lv ? 'has' : 'not'}${known ? '' : ' dark'}">${palIcon(s)}<div>${info}</div><span class="btns">${btn}${more}</span></section>`; }).join('')}`);
 }
 const repals = () => { const y = window.scrollY; save(); pals(); window.scrollTo(0, y); };
 function catchPal(g) {

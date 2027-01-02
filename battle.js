@@ -9,7 +9,7 @@ const gain = (b, n) => { b.res = Math.max(0, Math.min(RES_MAX, b.res + n)); };
 const poolOf = g => { const z = Math.floor(g / 6) * 6; return ALL.filter(x => x.stage <= g && (x.stage >= z || isDue(x))); };
 function battle(g) { // g = -1 是復仇怪
   const lv = job().lv, gr = g < 0 ? grudges() : null, ji = jobInfo();
-  const s = gr ? { foe: 'revenge', jp: '復讐の影', yomi: 'ふくしゅうのかげ', zh: '復仇怪', hp: Math.round(35 + atkOf(lv) * 4), atk: Math.round(maxHp(lv) * .17), xp: 15 * lv, gold: 40 + lv * 4, bg: 'forest', say: '你忘記我了，對吧……？' } : STAGES[g];
+  const s = gr ? { ...REVENGE, hp: Math.round(35 + atkOf(lv) * 4), atk: Math.round(maxHp(lv) * .17), xp: 15 * lv, gold: 40 + lv * 4 } : STAGES[g];
   const b = B = { g, s, gr, pool: gr || poolOf(g), hp: myHp(), max: myHp(), foe: s.hp, res: ji.start, turn: 0, boost: 1, shield: false, weak: 0, drank: false, wrong: new Map(), right: new Set(), recent: [], n: 0, pal: newPal(), ...newTraits(s) };
   if (b.pal?.type === 'res') gain(b, b.pal.lv - 1);
   const art = gr ? Art.revenge(shown(gr[0]).match(/[ぁ-ヶ一-龯]/)[0]) : foeArt(s);
@@ -61,7 +61,7 @@ async function put(b, mode, extra) {
   return r;
 }
 const isHeavy = b => b.s.boss && (b.turn % 3 === 0 || (b.g === STAGES.length - 1 && b.foe < b.s.hp / 2 && b.turn % 2 === 0));
-const costText = s => s.cost ? `${jobInfo().res} ${s.cost}${s.all ? '+' : ''}` : '不耗' + jobInfo().res;
+const costText = (s, res = jobInfo().res) => s.cost ? `${res} ${s.cost}${s.all ? '+' : ''}` : '不耗' + res;
 const pickSkill = b => new Promise(done => {
   const p = $('#panel');
   const draw = () => {

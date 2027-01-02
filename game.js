@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.8.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.9.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 /* ---------- 片頭：第一次打開時問一次，按了播放才下載影片 ---------- */
 const FILM = KEY + '-film';
@@ -47,7 +47,7 @@ function create() {
   show('create', `${head('建立角色', 'title')}
     <div class="pair">${['m', 'f'].map(s => `<button data-act="draft" data-k="sex" data-v="${s}" aria-pressed="${s === d.sex}">${body({ sex: s, job: d.job })}<b>${s === 'm' ? '男' : '女'}</b></button>`).join('')}</div>
     <label>名字<input id="name" maxlength="10" value="${esc(d.name)}" placeholder="旅人" autocomplete="off"></label>
-    <h3>職業（之後可以隨時切換）</h3><div class="jobs">${Object.entries(JOBS).map(([k, j]) => `<button data-act="draft" data-k="job" data-v="${k}" aria-pressed="${k === d.job}"><b>${j.zh}</b><small>${j.tip}</small></button>`).join('')}</div>
+    <h3>職業（之後可以隨時切換）</h3><div class="jobs">${Object.entries(JOBS).map(([k, j]) => `<button data-act="draft" data-k="job" data-v="${k}" aria-pressed="${k === d.job}"><b>${j.zh}</b><small>${j.tip}</small></button>`).join('')}</div><button data-act="who" data-k="${d.job}">看${JOBS[d.job].zh}的背景和招式</button>
     <h3>日語程度</h3><div class="jobs">${[['easy', '完全沒學過', '用注音和圖像記憶，不限時'], ['', '從零開始', '看得懂羅馬拼音，從五十音學起'], ['1', '我會五十音', '先做 20 題測驗']].map(([v, a, b]) => `<button data-act="draft" data-k="kana" data-v="${v}" aria-pressed="${v === d.kana}"><b>${a}</b><small>${b}</small></button>`).join('')}</div>
     <button class="main" data-act="begin">出發！</button>`);
 }
@@ -105,9 +105,10 @@ function idleCheck() {
 }
 
 /* ---------- 改版說明：每個舊存檔只出現一次 ---------- */
-const NEWS = 3;
+const NEWS = 4;
 function news() {
   if (S.news >= NEWS) return idleCheck();
+  if (S.news === 3) return popup(`<h3>新功能：背景故事和招式預覽</h3><p>三種職業和每一隻妖怪，現在都有自己的故事了！</p><ul><li>按地圖上的「<b>圖鑑</b>」，選「角色」或「妖怪」</li><li>點招式就會<b>示範動作</b>，還沒學會的也能先看</li></ul><button class="main" data-act="news" data-n="4" data-esc>知道了</button>`);
   if (S.news === 2) return popup(`<h3>新功能：妖怪特性</h3><p>妖怪開始使出真本事了！從第 2 關起，每隻都有自己的特性：</p><ul><li>雨傘妖怪會<b>遮住選項</b></li><li>河童會<b>偷走你的資源</b></li><li>牆壁妖怪有<b>硬殼</b></li></ul><p>每種特性都能靠答對日語破解，開戰前會告訴你對策。</p><button class="main" data-act="news" data-n="3" data-esc>放馬過來</button>`);
   if (S.news > 0 || S.easy || S.clear[11]) return popup(`<h3>新功能：每日任務和妖怪夥伴</h3><ul><li>地圖上每天有 <b>3 個小任務</b>，完成一個就得到 1 個<b>御守</b></li><li>打贏並拿到 <b>2 星</b>的妖怪，可以用御守<b>收服</b>，帶牠上場幫忙</li><li>快忘記的字，可以到<b>複習道場</b>慢慢練</li></ul><p>之前打過的關卡，已有 2 星就能直接收服。按地圖上的「<b>夥伴</b>」看看吧！</p><button class="main" data-act="news" data-n="2" data-esc>知道了</button>`);
   // 已經打完假名的人用不到下面這則
@@ -123,6 +124,7 @@ function lesson(g) {
   Snd.load?.(here);
   zone = s.zone;
   show('lesson', `${head(s.label, 'map')}<p class="hint">這一關的新內容。${S.easy && by('kana').length ? '點一下可以看圖卡、聽發音。' : Snd.canSpeak() ? '點一下可以聽發音。' : ''}</p>${NOTES[g] ? `<p class="up">${plain(NOTES[g])}</p>` : ''}
+    <button class="stage" data-act="foe" data-i="${g}">${palIcon(s)}<span><small>這一關的妖怪</small><b>${ja(s.jp)}</b><small>看背景故事和招式</small></span></button>
     ${S.easy ? easyRows(g) : by('kana').length ? `<div class="kgrid">${by('kana').map(cellOf).join('')}</div>` : ''}${by('word').length ? `${by('kana').length ? `<h3>單字${S.easy && g < 6 ? '（先聽聽看，還不用背）' : ''}</h3>` : ''}<div class="wgrid">${by('word').map(cellOf).join('')}</div>` : ''}
     ${PATTERNS.map((p, i) => p[0] === g ? `<section class="pat"><h3 lang="ja">${p[1]}</h3><p>${plain(p[2])}</p><div class="wgrid one">${by('sent').filter(x => x.p === i).map(cellOf).join('')}</div></section>` : '').join('')}
     <div class="sticky"><button class="main" data-act="fight" data-i="${g}" ${ready(g) ? '' : 'disabled'}>${ready(g) ? '準備好了，開戰！' : '每一行都練過就能開戰'}</button></div>`);
@@ -137,7 +139,7 @@ function skills() {
       const s = SKILLS[x.id], has = j.skills.includes(x.id), u = j.up[x.id] || 0, ok = canLearn(x.id);
       const btn = has ? (u < 2 ? `<button data-act="boost" data-k="${x.id}" ${pts ? '' : 'disabled'}>強化 ${'◆'.repeat(u)}${'◇'.repeat(2 - u)}</button>` : '<p class="ok">強化 ◆◆</p>')
         : `<button class="main" data-act="train" data-k="${x.id}" ${ok && pts ? '' : 'disabled'}>${j.lv < s.lv ? `需 Lv ${s.lv}` : ok ? '修練' : '先學上一招'}</button>`;
-      return `<section class="sk ${has ? 'has' : ''} ${i === 0 || i === 7 ? 'wide' : ''}"><b lang="ja">${rb(s)}</b><small>${ja(costText(s))}${s.el ? `・${EL[s.el]}屬性` : ''}</small><p>${s.zh}</p>${btn}</section>`; }).join('')}</div>`);
+      return `<section class="sk ${has ? 'has' : ''} ${i === 0 || i === 7 ? 'wide' : ''}"><b lang="ja">${rb(s)}</b><small>${ja(costText(s))}${s.el ? `・${EL[s.el]}屬性` : ''}</small><p>${s.zh}</p><button data-act="who" data-k="${S.job}" data-m="${x.id}">▶ 預覽</button>${btn}</section>`; }).join('')}</div>`);
 }
 async function train(k) {
   const s = SKILLS[k], b = B = { train: k }, far = Math.max(0, S.clear.findLastIndex(Boolean)), recent = [];
@@ -163,7 +165,7 @@ async function train(k) {
 const newJobLv = () => Math.max(1, Math.floor(Math.max(...Object.values(S.jobs).map(j => j.lv)) * .6));
 function jobs() {
   show('jobpage', `${head('職業', 'map')}<p class="hint">各職業的等級和技能分開計算，日語進度、金幣和藥品共用。新職業會從目前最高等級的六成開始。</p>
-    ${Object.entries(JOBS).map(([k, j]) => { const mine = S.jobs[k]; return `<button class="stage" data-act="setjob" data-k="${k}" aria-pressed="${k === S.job}">${body({ sex: S.sex, job: k, w: S.gear[k].w, o: S.gear[k].o })}<span><b>${j.zh}</b><small>${mine ? `Lv ${mine.lv}・學會 ${mine.skills.length} / 8 招` : `還沒練過，從 Lv ${newJobLv()} 開始`}</small><small>${j.tip}</small></span></button>`; }).join('')}`);
+    ${Object.entries(JOBS).map(([k, j]) => { const mine = S.jobs[k]; return `<button class="stage" data-act="setjob" data-k="${k}" aria-pressed="${k === S.job}">${body({ sex: S.sex, job: k, w: S.gear[k].w, o: S.gear[k].o })}<span><b>${j.zh}</b><small>${mine ? `Lv ${mine.lv}・學會 ${mine.skills.length} / 8 招` : `還沒練過，從 Lv ${newJobLv()} 開始`}</small><small>${j.tip}</small></span></button><button class="link" data-act="who" data-k="${k}">看${j.zh}的背景和招式</button>`; }).join('')}`);
 }
 function setJob(k) {
   if (k === S.job) return map();
@@ -195,7 +197,7 @@ function book(t = 0) {
     const r = rec(x.id), seen = r[3] || isOpen(x.stage);
     return `<button class="m${r[0]}" ${seen ? `data-act="say" data-id="${x.id}"` : 'disabled'}>${seen ? full(x) : '<span class="kana">？</span><b>—</b>'}<i role="img" aria-label="熟練度 ${r[0]}">${'●'.repeat(r[0])}${'○'.repeat(5 - r[0])}</i></button>`;
   };
-  show('book', `${head('圖鑑', 'map')}<div class="zones">${BOOK.map(([n], i) => `<button data-act="book" data-i="${i}" aria-pressed="${i === t}">${n}</button>`).join('')}</div>
+  show('book', `${head('圖鑑', 'map')}${bookTabs('book')}<div class="zones">${BOOK.map(([n], i) => `<button data-act="book" data-i="${i}" aria-pressed="${i === t}">${n}</button>`).join('')}</div>
     <p class="hint">記熟 ${known} / ${list.length}。圓點是熟練度，隔一段時間再答對才會上升，這樣記得最牢。</p>
     <div class="${t < 2 ? 'kgrid' : t === 3 ? 'wgrid one' : 'wgrid'}">${list.map(cell).join('')}</div>`);
 }
@@ -246,6 +248,8 @@ const ACT = {
   usepal: d => { const g = +d.i; if (palLv(g)) { S.pal = S.pal === g ? -1 : g; repals(); } },
   uppal: d => { const g = +d.i, lv = palLv(g); if (lv && lv < 3 && S.charm >= PAL_COST[lv]) { S.charm -= PAL_COST[lv]; S.pals[g]++; repals(); Snd.fx('win'); } },
   news: d => { S.news = +d.n; if (d.v) { S.easy = true; map(); } closePopup(); news(); if (S.news >= NEWS) save(); if (d.v) toast('已打開！點一個關卡開始練習'); }, // 先結算離線修練再存檔，save 會更新時間
+  heroes, foes, leave, who: d => { if (app.className === 'create') draft.name = $('#name').value; who(d.k, d.m); }, foe: d => foe(+d.i),
+  demo: (d, el) => demo(d.k, el), strike: (d, el) => strike(!!d.h, el),
   drill: d => drill(+d.g, +d.i),
   easy: (d, el) => { const s = DB.slots[d.i]; s.easy = !s.easy; el.setAttribute('aria-checked', s.easy); save(); if (app.className === 'lesson') lesson(lessonAt); if (app.className === 'book') book(); },
   stage: d => lesson(+d.i), fight: d => battle(+d.i), revenge: () => grudges().length ? battle(-1) : map(), train: d => train(d.k),

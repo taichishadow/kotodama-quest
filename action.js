@@ -87,7 +87,7 @@ const AURA = { taichi: '#8fd6ff', samurai: '#ffd76a', mage: '#c9a6ff' };
 async function playMove(b, key, ok, h, onHit, crit) {
   const m = Moves[key](ok ? 1 : .15, h), sk = SKILLS[key], big = JOBS[sk.job].skills[7].id === key;
   if (calm.matches) { await wait(b, 250); onHit(m.sfx); return wait(b, 750); }
-  if (big && ok) await cutin(b, Art.hero(look()), FACE, sk.jp);
+  if (big && ok) await cutin(b, Art.hero(b.look || look()), FACE, sk.jp);
   const ms = Math.max(1, m.ms * SPEED), list = [...moveParts(m.parts, ms, m.hit), ...m.fx.flatMap(x => spawn(x, ms))];
   // 位移快的時候留下殘影和塵土
   const path = m.parts['#p'].map(([t, s]) => [t, parseFloat(s.slice(10))]);
