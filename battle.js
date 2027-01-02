@@ -13,13 +13,13 @@ function battle(g) { // g = -1 是復仇怪
   const b = B = { g, s, gr, pool: gr || poolOf(g), hp: myHp(), max: myHp(), foe: s.hp, res: ji.start, turn: 0, boost: 1, shield: false, weak: 0, drank: false, wrong: new Map(), right: new Set(), recent: [], n: 0, pal: newPal(), ...newTraits(s) };
   if (b.pal?.type === 'res') gain(b, b.pal.lv - 1);
   const art = gr ? Art.revenge(shown(gr[0]).match(/[ぁ-ヶ一-龯]/)[0]) : foeArt(s);
-  show('battle', `<div class="scene"><svg viewBox="0 0 360 260" aria-hidden="true">${Art.bg(s.bg)}<g id="bx"></g>
+  show('battle', `<div class="scene"><svg viewBox="0 0 360 260" aria-hidden="true"><g id="cam">${Art.bg(s.bg)}<g id="bx"></g>
       <g transform="${s.boss ? 'translate(200 72) scale(1.12)' : 'translate(208 92)'}"><g id="f" class="idle late">${art}</g></g>
-      ${palScene(b.pal)}<g transform="translate(28 92)"><g id="p" class="idle">${Art.hero(look())}</g></g><g id="fx"></g></svg>
+      ${palScene(b.pal)}<g transform="translate(28 92)"><g id="p" class="idle">${Art.hero(look())}</g></g><g id="fx"></g></g></svg>
       <div class="hud"><div><b>${esc(S.name)}</b> <small>Lv ${lv}</small><div class="bar"><i id="php"></i></div><small id="phpt"></small><div id="qi" role="img"></div><small id="palpt"></small></div>
       <div><b lang="ja">${s.jp}</b><div class="bar foe"><i id="fhp"></i></div><small id="fhpt"></small>${S.job === 'mage' && s.weak ? `<small class="weak">弱 ${EL[s.weak]}・抗 ${EL[s.resist]}</small>` : ''}<small id="trait"></small></div></div>
       <button class="round flee" data-act="flee" aria-label="離開戰鬥">✕</button><p id="log" aria-live="polite"></p></div><div id="panel"></div>`);
-  hud(); log(s.say);
+  hud(); log(s.say); enter(s.boss);
   $('#panel').innerHTML = `<div class="intro"><p class="foe-name" lang="ja">${rb(s)}</p><p>${s.zh}${s.boss ? '（頭目）' : ''}出現了！</p>${traitIntro(s)}${s.lv > lv + 2 ? `<p class="warn">建議等級 ${s.lv}，你現在是 ${lv}</p>` : ''}<button class="main" id="goBtn">開始戰鬥</button></div>`;
   $('#goBtn').onclick = () => { Snd.fx('tap'); loop(b); };
   $('#goBtn').focus({ preventScroll: true });
@@ -33,7 +33,6 @@ function hud() {
   q.innerHTML = `${ja(name)} ` + Array.from({ length: RES_MAX }, (_, k) => `<i class="${k < b.res ? 'on' : ''}"></i>`).join('') + (b.boost > 1 ? '<em>蓄</em>' : '') + (b.shield ? '<em>護</em>' : '') + selfHud(b);
   q.setAttribute('aria-label', `${name} ${b.res} / ${RES_MAX}`);
 }
-function anim(id, cls) { const e = $('#' + id); e.classList.remove('lunge', 'lungeL', 'shake', 'guarding'); void e.getBoundingClientRect(); e.classList.add(cls); setTimeout(() => e.classList.remove(cls), 450); }
 function pop(side, text, cls = '') {
   const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
   t.setAttribute('x', side === 'f' ? 268 : 88); t.setAttribute('y', 118); t.setAttribute('class', 'pop ' + cls); t.textContent = text;
@@ -107,7 +106,7 @@ async function loop(b) {
           Snd.fx(r.ok && sfx || (r.fast ? 'crit' : 'hit')); b.foe = Math.max(0, b.foe - d); pop('f', d, r.fast || el > 1 && r.ok ? 'crit' : '');
         } else { log(r.ok ? (sk.charge ? '蓄力完成！下一擊威力大增！' : '溫暖的光包圍全身！') : '沒有成功……'); Snd.fx(r.ok ? 'heal' : 'bad'); }
         hud();
-      });
+      }, r.fast);
       if (r.ok) {
         if (b.burn) { b.burn = false; log('火熄滅了！'); }
         if (sk.heal && !healed) { healed = true; const v = Math.min(b.max - b.hp, Math.round(b.max * sk.heal * plus)); b.hp += v; if (v) pop('p', '+' + v, 'heal'); }
@@ -119,33 +118,38 @@ async function loop(b) {
       hud(); await wait(b, 250);
     }
     await palAct(b);
-    if (b.foe <= 0) return finish(b, true);
+    if (b.foe <= 0) { await foeDown(b); return finish(b, true); }
     /* 敵方 */
     const heavy = isHeavy(b), foeAtk = b.s.atk * (b.weak > 0 ? .7 : 1) * (1 + .15 * b.rage);
     if (b.weak) b.weak--;
-    log(heavy ? `${b.s.zh}使出「${b.s.heavy}」！連擋兩次！` : `${b.s.zh}攻過來了！${S.easy ? '答對就能格擋！' : '快格擋！'}`); anim('f', 'lungeL');
-    await wait(b, 600);
+    log(heavy ? `${b.s.zh}使出「${b.s.heavy}」！連擋兩次！` : `${b.s.zh}攻過來了！${S.easy ? '答對就能格擋！' : '快格擋！'}`);
+    if (heavy) await cutin(b, foeArt(b.s), '-20 -24 150 120', b.s.heavy, true);
+    windup(b, heavy); await wait(b, 420);
     for (let h = 0; h < (heavy ? 2 : 1) && b.hp > 0 && b.foe > 0; h++) {
+      if (h) { windup(b, heavy); await wait(b, 250); }
       const shield = b.shield, r = await put(b, 'guard', shield ? 4 : 0), cut = shield ? .5 : 1;
       shout(r.ok ? (r.fast ? '見切り！' : '受け流し！') : 'うわっ！');
       if (r.ok) {
         const taichi = S.job === 'taichi', n = taichi && r.fast ? 2 : S.job === 'samurai' ? 0 : 1;
         gain(b, n); traitBlock(b);
+        await foeStrike(b, r, heavy, () => {
         const d = palCover(b, r.fast ? 0 : vary(foeAtk * .15 * cut));
-        b.hp = Math.max(0, b.hp - d); Snd.fx('block'); anim('p', 'guarding'); pop('p', r.fast ? '完美' : d, 'block');
+        b.hp = Math.max(0, b.hp - d); Snd.fx('block'); pop('p', r.fast ? '完美' : d, 'block');
         log(`${r.saw ? '看破幻術！' : ''}${r.fast ? '完美化解！' : '格擋成功！'}${taichi ? '借力反擊！' : ''}`); hud();
-        await wait(b, 450);
-        if (taichi && b.hp > 0) { const c = vary(atk * (r.fast ? .6 : .3) * (shield ? 3 : 1)); b.foe = Math.max(0, b.foe - c); anim('p', 'lunge'); anim('f', 'shake'); Snd.fx('hit'); pop('f', c); hud(); }
+        });
+        if (taichi && b.hp > 0) await counter(b, r.fast, () => { const c = vary(atk * (r.fast ? .6 : .3) * (shield ? 3 : 1)); b.foe = Math.max(0, b.foe - c); Snd.fx('hit'); pop('f', c); hud(); });
       } else {
+        await foeStrike(b, r, heavy, () => {
         const miss = traitMiss(b), d = palCover(b, vary(foeAtk * miss.x * (heavy ? .8 : 1) * cut)); b.hp = Math.max(0, b.hp - d);
-        Snd.fx('hurt'); anim('p', 'shake'); pop('p', d, 'hurt'); log('沒擋住！' + miss.t); hud();
+        Snd.fx('hurt'); pop('p', d, 'hurt'); log('沒擋住！' + miss.t); hud();
+        });
       }
-      await wait(b, 800);
+      await wait(b, 200);
       await palAct(b);
     }
     b.shield = false; hud();
-    if (b.hp <= 0) return finish(b, false);
-    if (b.foe <= 0) return finish(b, true);
+    if (b.hp <= 0) { await heroDown(b); return finish(b, false); }
+    if (b.foe <= 0) { await foeDown(b); return finish(b, true); }
   }
 }
 

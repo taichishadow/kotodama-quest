@@ -127,10 +127,12 @@ async function palAct(b) {
   if (!p || p.n < 3 || b.foe <= 0 || b.hp <= 0) return;
   p.n -= 3;
   const who = STAGES[p.g].zh;
-  anim('a', 'lunge');
-  if (p.type === 'atk') { const d = vary(myAtk() * p.v); b.foe = Math.max(0, b.foe - d); anim('f', 'shake'); pop('f', d); Snd.fx('hit'); log(`${who}追加一擊！`); }
+  await palMove(b, p.type, () => {
+  if (p.type === 'atk') { const d = vary(myAtk() * p.v); b.foe = Math.max(0, b.foe - d); pop('f', d); Snd.fx('hit'); log(`${who}追加一擊！`); }
   if (p.type === 'guard') { p.cover = p.v; Snd.fx('block'); log(`${who}擋在你前面！`); }
   if (p.type === 'heal') { const v = Math.min(b.max - b.hp, Math.round(b.max * p.v)); b.hp += v; if (v) pop('p', '+' + v, 'heal'); Snd.fx('heal'); log(`${who}替你療傷！`); }
   if (p.type === 'res') { gain(b, 1); Snd.fx('heal'); log(`${who}分給你力量！`); }
-  hud(); await wait(b, 600);
+  hud();
+  });
+  await wait(b, 200);
 }

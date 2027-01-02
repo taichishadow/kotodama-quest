@@ -1,6 +1,6 @@
 'use strict';
 // 每個招式的動作。時間點用 0~1 表示，[時間, 變形] 依序排列；hit 是打中的那一刻。
-// 要加新招：在 Moves 加同名函式，回傳 { ms 長度, hit 打中時間, parts 各關節的動作, fx 特效, quake 畫面震動, sfx 音效 }。
+// 要加新招：在 Moves 加同名函式，回傳 { ms 長度, hit 打中時間, parts 各關節的動作, fx 特效, quake 畫面震動, sfx 音效 }。播放的程式在 action.js。
 const CLOSE = 100; // 往前走這麼多，手剛好碰到敵人
 const FOE = [262, 178]; // 敵人被打中的位置（場景座標）
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -162,22 +162,3 @@ Object.assign(Moves, {
       ...(k === 1 ? [[ring(...FOE, 44, '#fff', 8), .68, .86, at(0, 0, 0, sc(.3)), at(0, 0, 0, sc(2.4))], [ring(...FOE, 44, '#2b2440', 6), .72, .92, at(0, 0, 0, sc(.3)), at(0, 0, 0, sc(2.6))], ...healFx(.76)] : [])],
   }),
 });
-
-// 播放招式，打中時呼叫 onHit，整套做完才回來。答錯時 ok=false，動作一樣但沒有力道。
-async function playMove(b, key, ok, h, onHit) {
-  const m = Moves[key](ok ? 1 : .15, h);
-  if (calm.matches) { await wait(b, 250); onHit(m.sfx); return wait(b, 750); }
-  const ms = Math.max(1, m.ms * SPEED);
-  for (const sel in m.parts) {
-    $(sel).animate(m.parts[sel].map(([offset, transform]) => ({ offset, transform, easing: 'ease-in-out' })), { duration: ms });
-  }
-  m.fx.forEach(([svg, from, to, a, z, ease, behind]) => {
-    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.setAttribute('class', 'mv'); g.innerHTML = svg; $(behind ? '#bx' : '#fx').append(g);
-    g.animate([{ transform: a, opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .7 }, { transform: z, opacity: 0 }],
-      { delay: from * ms, duration: (to - from) * ms, fill: 'both', easing: ease || 'linear' }).onfinish = () => g.remove();
-  });
-  if (m.quake) $('.scene svg').animate([0, -7, 6, -4, 3, 0].map(x => ({ transform: `translate(${x}px,${Math.abs(x) / 2}px)` })), { delay: m.hit * ms, duration: 320 * SPEED });
-  await wait(b, m.ms * m.hit); onHit(m.sfx);
-  await wait(b, m.ms * (1 - m.hit));
-}
