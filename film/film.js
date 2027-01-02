@@ -21,7 +21,7 @@ const puts = (html, home = '#fx') => svgNode(html, 'pt', home);
 const sky = (x, y, s = 1, r = 0) => `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;
 const shakeCam = (p, ms) => $('.w').animate([0, -1, .85, -.6, .4, 0].map(x => ({ transform: `translate(${x * p}px,${Math.abs(x) * p * .6}px) scale(${1 + p * .01})` })), { duration: ms });
 const logs = window.logs = [], cue = (t, n) => logs.push([+(shot[0] + t).toFixed(3), 'fx', n]); // 音效的時間點，給 audio.py 用
-const TRIO = [['mage', 'f', 14, 98], ['samurai', 'm', 116, 106], ['taichi', 'm', 218, 98]]; // 三個主角站一排
+const TRIO = [['mage', 'f', 4, 98], ['taichi', 'm', 98, 106], ['samurai', 'm', 194, 98]]; // 三個主角站一排；武士站最右邊，刀才不會被擋住
 
 /* ---------- 分鏡 ---------- */
 function village(len) {
@@ -77,7 +77,7 @@ function horde(len) {
   an(low(div('cap', '答對<em>日語</em>，才能出招！')), [{ opacity: 0 }, { opacity: 1 }], 2.2, .2); fade('#fff', len - .3, .3, 0, 1);
 }
 function logo(len, cta) {
-  stage.innerHTML = world('temple', TRIO.map(([j, s, x, y], i) => g('h' + i, x, y - (cta ? 24 : 0), 1, `<g class="idle ${i % 2 ? 'late' : ''}">${Art.hero({ sex: s, job: j, w: i === 1 ? 1 : 0 })}</g>`)).join(''), ['#3d6fc0', '#ffd9a0']);
+  stage.innerHTML = world('temple', TRIO.map(([j, s, x, y], i) => g('h' + i, x, y - (cta ? 24 : 0), 1, `<g class="idle ${i % 2 ? 'late' : ''}">${Art.hero({ sex: s, job: j, w: j === 'samurai' ? 1 : 0 })}</g>`)).join(''), ['#3d6fc0', '#ffd9a0']);
   KANA.slice(0, 22).forEach((k, i) => {
     const a = i / 22 * TAU, c = Math.cos(a), s = Math.sin(a);
     an(puts(lamp(k), '#bx'), [{ transform: sky(180, 60, .2), opacity: 1 }, { transform: sky(180 + c * (120 + i % 3 * 34), -40 + s * (150 + i % 4 * 26), .8, 20), opacity: 1, offset: .3 }, { transform: sky(180 + c * (140 + i % 3 * 40), -70 + s * (190 + i % 4 * 30), .7, -8), opacity: .85 }], i * .012, len, 'cubic-bezier(.1,.8,.3,1)');
@@ -95,7 +95,7 @@ function logo(len, cta) {
 function ogCard() {
   stage.innerHTML = world('temple', '', ['#3d6fc0', '#ffd9a0']).replace('0 -250 360 640', '0 0 360 189');
   $('#cam').innerHTML = `<rect x="-20" y="-20" width="400" height="240" fill="url(#sk)"/>${KANA.slice(0, 16).map((k, i) => `<g transform="translate(${14 + i * 79 % 340} ${12 + i * 47 % 96}) scale(.5)" opacity=".8">${lamp(k)}</g>`).join('')}<path d="M-20 158q200-12 400 0v60H-20Z" fill="${BG.temple[1]}"/>
-    ${TRIO.map(([j, s], i) => `<g transform="translate(${8 + i * 56} ${66 + i % 2 * 5}) scale(.58)">${Art.hero({ sex: s, job: j, w: i === 1 ? 1 : 0 })}</g>`).join('')}<g transform="translate(244 66) scale(.62)">${Art.koto()}</g>`;
+    ${TRIO.map(([j, s], i) => `<g transform="translate(${8 + i * 56} ${66 + i % 2 * 5}) scale(.58)">${Art.hero({ sex: s, job: j, w: j === 'samurai' ? 1 : 0 })}</g>`).join('')}<g transform="translate(244 66) scale(.62)">${Art.koto()}</g>`;
   const d = div('logo', '言霊クエスト'); d.lang = 'ja'; d.style.cssText = 'top:22px;font-size:116px;-webkit-text-stroke-width:22px;white-space:nowrap';
   div('cap', '答對<em>日語</em>，才能出招！').style.cssText = 'bottom:14px;font-size:46px;-webkit-text-stroke-width:12px';
 }
