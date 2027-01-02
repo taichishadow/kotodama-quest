@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.9.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.9.1<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 /* ---------- 片頭：第一次打開時問一次，按了播放才下載影片 ---------- */
 const FILM = KEY + '-film';
@@ -180,7 +180,7 @@ function shop() {
   const g = gearOf(), ji = jobInfo(), y = window.scrollY;
   const line = (t, names, what) => names.map(([jp, zh], i) => {
     const has = i <= g[t + 'o'], on = g[t] === i, next = i === g[t + 'o'] + 1, cost = PRICE[t][i];
-    return `<section class="sk ${on ? 'has' : ''} good">${Art.icon(Art.hero({ ...look(), [t]: i }), t === 'w' ? (S.job === 'taichi' ? '78 78 44 44' : '80 6 80 110') : '14 60 96 92')}<div><b lang="ja">${jp}</b><small>${zh}・${i ? `${what} +${TIER[i] * 100}%` : '基本裝備'}</small></div>${on ? '<em>使用中</em>' : has ? `<button data-act="wear" data-k="${t}" data-i="${i}">換上</button>` : `<button class="main" data-act="buy" data-k="${t}" data-i="${i}" ${next && S.gold >= cost ? '' : 'disabled'}>${next ? `${cost} 金` : '先買上一階'}</button>`}</section>`;
+    return `<section class="sk ${on ? 'has' : ''} good">${t === 'w' && S.job === 'samurai' ? Art.icon(`<g ${L}>${katana(i)}</g>`, '78 26 90 98') : Art.icon(Art.hero({ ...look(), [t]: i }), t === 'w' ? (S.job === 'taichi' ? '78 78 44 44' : '80 6 80 110') : '14 60 96 92')}<div><b lang="ja">${jp}</b><small>${zh}・${i ? `${what} +${TIER[i] * 100}%` : '基本裝備'}</small></div>${on ? '<em>使用中</em>' : has ? `<button data-act="wear" data-k="${t}" data-i="${i}">換上</button>` : `<button class="main" data-act="buy" data-k="${t}" data-i="${i}" ${next && S.gold >= cost ? '' : 'disabled'}>${next ? `${cost} 金` : '先買上一階'}</button>`}</section>`;
   }).join('');
   show('shop', `${head('商店', 'map')}<div class="me">${body()}<div><b>金幣 ${S.gold}</b><small>${ji.zh}　體力 ${myHp()}　攻擊 ${Math.round(myAtk())}</small></div></div>
     <h3>武器</h3>${line('w', ji.weapons, '攻擊')}<h3>服裝</h3>${line('o', ji.outfits, '體力')}
