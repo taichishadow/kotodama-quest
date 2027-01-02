@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.12.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.12.1<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 /* ---------- 片頭：第一次打開時問一次，按了播放才下載影片 ---------- */
 const FILM = KEY + '-film';
@@ -234,7 +234,9 @@ function importCode(i) {
 const ACT = {
   title, map: () => { map(); unlockStyle(); }, skills: () => skills(styleNo()), skilltab: d => skills(+d.i),
   usestyle: d => { if (hasAlt()) job().st = +d.i; save(); skills(); toast(`改用${style().zh}了`); },
-  unlocked: () => { job().met = true; closePopup(); news(); save(); }, // 先結算離線修練再存檔 settings, exam, shop, jobs, howto: howTo, close: closePopup, begin,
+  // 先結算離線修練再存檔
+  unlocked: () => { job().met = true; closePopup(); news(); save(); },
+  settings, exam, shop, jobs, howto: howTo, close: closePopup, begin,
   book: d => book(+d.i || 0), zone: d => { zone = +d.i; map(); },
   create: d => { slot = +d.i; draft = { sex: 'm', job: 'taichi', name: '', kana: '' }; create(); },
   draft: d => { draft.name = $('#name').value; draft[d.k] = d.v; const y = window.scrollY; create(); window.scrollTo(0, y); },
@@ -263,7 +265,7 @@ const ACT = {
   review, again: () => { closePopup(); review(); }, pals: d => pals(d.i === undefined ? undefined : +d.i), catch: d => catchPal(+d.i),
   usepal: d => { const g = +d.i; if (palLv(g)) { S.pal = S.pal === g ? -1 : g; repals(); } },
   uppal: d => { const g = +d.i, lv = palLv(g); if (lv && lv < 3 && S.charm >= PAL_COST[lv]) { S.charm -= PAL_COST[lv]; S.pals[g]++; repals(); Snd.fx('win'); } },
-  news: d => { S.news = +d.n; if (d.v) { S.easy = true; map(); } closePopup(); news(); if (S.news >= NEWS) save(); if (d.v) toast('已打開！點一個關卡開始練習'); }, // 先結算離線修練再存檔，save 會更新時間
+  news: d => { S.news = +d.n; if (d.v) { S.easy = true; map(); } closePopup(); news(); if (S.news >= NEWS && (!hasAlt() || job().met)) save(); if (d.v) toast('已打開！點一個關卡開始練習'); }, // 先結算離線修練再存檔，save 會更新時間；流派說明還開著時，留給 unlocked 存
   heroes, foes, leave, who: d => { if (app.className === 'create') draft.name = $('#name').value; who(d.k, d.m, d.t, +d.i, d.st && +d.st); }, foe: d => foe(+d.i),
   demo: (d, el) => demo(d.k, el), tryon: d => tryOn(d.t, +d.i), strike: (d, el) => strike(!!d.h, el),
   drill: d => drill(+d.g, +d.i),

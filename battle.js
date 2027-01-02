@@ -137,7 +137,7 @@ async function loop(b) {
         } else { log(r.ok ? (sk.charge ? '蓄力完成！下一擊威力大增！' : '溫暖的光包圍全身！') : '沒有成功……'); Snd.fx(r.ok ? 'heal' : 'bad'); }
         hud();
       }, r.fast);
-      good = r.ok;
+      good ||= r.ok; // 連擊只要答對一題，精靈就會幫忙
       if (r.ok) {
         if (b.burn) { b.burn = false; log('火熄滅了！'); }
         if (sk.heal && !healed) { healed = true; const v = Math.min(b.max - b.hp, Math.round(b.max * sk.heal * plus)); b.hp += v; if (v) pop('p', '+' + v, 'heal'); }
