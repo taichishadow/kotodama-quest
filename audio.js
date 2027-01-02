@@ -1,7 +1,7 @@
 'use strict';
 // 音效、背景音樂（程式合成）與日語發音（預錄語音檔，載入失敗才用裝置內建語音）
 const Snd = (() => {
-  let ctx, bus, timer, next = 0, step = 0, voice = null;
+  let ctx, bus, timer, next = 0, step = 0, voice = null, off = false;
   const on = k => DB.set[k];
   function start() {
     if (!ctx) {
@@ -9,7 +9,7 @@ const Snd = (() => {
       if (!C) return;
       ctx = new C(); bus = ctx.createGain(); bus.gain.value = .5; bus.connect(ctx.destination);
     }
-    if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+    if (ctx.state === 'suspended' && !document.hidden && !off) ctx.resume();
     // 手機要在第一次點擊時播過，之後才能自動發音
     if (!ready) { ready = true; clip.src = MUTE; clip.play().catch(() => {}); }
     if (!timer) timer = setInterval(music, 150);
@@ -96,6 +96,8 @@ const Snd = (() => {
     u.voice = voice; u.lang = 'ja-JP'; u.rate = .85;
     synth.speak(u);
   }
-  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); if (document.hidden) hush(); });
-  return { start, fx, say, canSpeak, hasClips, hasVoice: () => !!voice, hush, busy, load };
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden || off ? ctx.suspend() : ctx.resume(); if (document.hidden) hush(); });
+  // 播片頭時，先停掉遊戲的音樂和音效
+  const mute = v => { off = v; if (ctx) v ? ctx.suspend() : ctx.resume(); };
+  return { mute, start, fx, say, canSpeak, hasClips, hasVoice: () => !!voice, hush, busy, load };
 })();

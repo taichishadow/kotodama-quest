@@ -26,8 +26,21 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.7.1<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.8.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
+/* ---------- 片頭：第一次打開時問一次，按了播放才下載影片 ---------- */
+const FILM = KEY + '-film';
+function film(first) {
+  try { localStorage.setItem(FILM, '1'); } catch (e) { /* 存不了就下次再問 */ }
+  popup(`<div class="film"><video src="media/intro.mp4" poster="media/poster.jpg" preload="none" playsinline aria-label="片頭動畫"></video><div class="row"><button data-act="endfilm" data-esc>${first ? '跳過' : '關閉'}</button><button class="main" data-act="playfilm">▶ 播放片頭</button></div><small>27 秒，約 4 MB，有聲音</small></div>`);
+}
+function playFilm(b) {
+  const v = $('.film video', modal);
+  v.muted = !DB.set.music && !DB.set.sfx; v.onended = endFilm;
+  b.remove(); $('.film small', modal).remove(); Snd.mute(true);
+  v.play().catch(() => { if (v.isConnected) { endFilm(); toast('影片播不出來，請檢查網路後再試'); } });
+}
+function endFilm() { $('.film video', modal)?.pause(); closePopup(); Snd.mute(false); }
 let draft = {};
 function create() {
   const d = draft;
@@ -223,6 +236,7 @@ const ACT = {
   },
   copy: async () => { const c = $('#code'); c.select(); try { await navigator.clipboard.writeText(c.value); toast('已複製'); } catch (e) { toast(document.execCommand('copy') ? '已複製' : '請長按文字自行複製'); } },
   toggle: (d, el) => { DB.set[d.k] = !DB.set[d.k]; el.setAttribute('aria-checked', DB.set[d.k]); if (d.k === 'voice') Snd.hush(); save(); },
+  film: () => film(), playfilm: (d, el) => playFilm(el), endfilm: endFilm,
   say: d => {
     const it = ITEMS[d.id];
     if (S?.easy && it.type === 'kana') popup(`${kanaCard(it)}<div class="row"><button data-act="say" data-id="${it.id}">🔊 再聽一次</button><button class="main" data-act="close">關閉</button></div>`);
@@ -253,3 +267,4 @@ document.addEventListener('keydown', e => {
 // 手機常把分頁留在背景，回到地圖時也結算離線修練
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S && modal.hidden && app.className === 'map') idleCheck(); });
 title();
+{ let seen = true; try { seen = !!localStorage.getItem(FILM); } catch (e) { /* 讀不到就不打擾 */ } if (!seen && !DB.slots.some(Boolean)) film(true); }

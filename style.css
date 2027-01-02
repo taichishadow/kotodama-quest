@@ -95,6 +95,7 @@ mark{background:var(--red);color:#fff;border-radius:6px;padding:0 5px;font-size:
 /* 結果、技能、視窗 */
 .result{text-align:center}.result h1{color:var(--red);font-size:2.2rem}.result .big svg{height:130px}.result .stars{font-size:1.6rem}.up{background:#fdf0cc;border-radius:12px;padding:6px 10px}
 .sk{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px}.sk div{flex:1;display:grid}.sk em{font-style:normal;color:var(--green)}.has{border-color:#9fd0b0}
+.film{display:grid;gap:10px;justify-items:center}.film video{display:block;height:min(66vh,560px);height:min(66dvh,560px);aspect-ratio:9/16;max-width:100%;border-radius:14px;background:#120f2c}.film .row{width:100%}
 #modal{position:fixed;inset:0;background:#1b1830b0;display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}
 .card{background:var(--paper);border-radius:20px;padding:20px;width:100%;max-width:420px;display:grid;gap:12px}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}.sw span{display:grid}.sw i{width:46px;height:26px;border-radius:13px;background:#b9afc0;position:relative;flex:none}.sw i:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.sw[aria-checked=true] i{background:var(--green)}.sw[aria-checked=true] i:after{left:23px}
