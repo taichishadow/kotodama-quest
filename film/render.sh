@@ -9,7 +9,7 @@ node capture.mjs og build/og 1
 python audio.py
 X="-c:v libx264 -preset slow -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart"
 ffmpeg -v error -y -i build/intro.mp4 -i build/intro.wav -map 0:v -map 1:a -crf 23 $X ../media/intro.mp4
-ffmpeg -v error -y -ss 25 -i build/intro.mp4 -frames:v 1 -update 1 -q:v 4 ../media/poster.jpg
+ffmpeg -v error -y -ss 28.45 -i build/intro.mp4 -frames:v 1 -update 1 -q:v 4 ../media/poster.jpg
 ffmpeg -v error -y -i build/og/f01.jpg -frames:v 1 -update 1 -q:v 3 ../media/og.jpg
 n=0; in=""; f=""; c=""
 while read -r name a b; do

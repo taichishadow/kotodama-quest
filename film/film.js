@@ -49,14 +49,17 @@ function theft(len) {
   cap('有一天，妖怪<br>把<em>文字</em>全偷走了！', 1, 3.6); cap('世界，變得<br>說不出話……', 3.7, len + .4);
   fade('#120f2c', len - .5, .5, 0, 1);
 }
-const hero = (jobId, sex, key, h, foe, name, tag, c, T) => () => {
-  stage.innerHTML = world('tower', `<g transform="translate(200 72) scale(1.12)"><g id="f" class="idle late">${foeArt(STAGES[foe])}</g></g><g transform="translate(28 92)"><g id="p" class="idle">${Art.hero({ sex, job: jobId, w: 2, o: 2 })}</g></g>`, c);
+// at 是打中的時間；招式比鏡頭長時，從動作中段開始播
+const hero = (jobId, sex, key, h, foe, name, tag, c, at) => () => {
+  const st = SKILLS[key].st;
+  stage.innerHTML = world('tower', `<g transform="translate(200 72) scale(1.12)"><g id="f" class="idle late">${foeArt(STAGES[foe])}</g></g><g transform="translate(28 92)"><g id="p" class="idle">${Art.hero({ sex, job: jobId, st, w: 2, o: 2 })}</g></g>`, c);
+  stand({ job: jobId, st });
   $('#far').innerHTML = Array.from({ length: 16 }, (_, i) => `<path class="st" d="M0 ${-236 + i * 27}h${120 + i * 53 % 150}" stroke="#fff" stroke-width="${2 + i % 3 * 2}" opacity=".28" stroke-linecap="round"/>`).join('');
   $$('.st').forEach((e, i) => an(e, [{ transform: 'translateX(400px)' }, { transform: 'translateX(-300px)' }], -(i * .37 % 1), .5 + i % 4 * .12, 'linear', 'none', { iterations: 99 }));
-  const m = Moves[key](1, h), hit = T + m.ms * m.hit / 1000;
+  const m = Moves[key](1, h), hit = at, T = at - m.ms * m.hit / 1000;
   when(T, () => { moveParts(m.parts, m.ms, m.hit); m.fx.forEach(([v, ...x]) => spawn([v.replace(/x="-[46]0" y="-[46]0" width="4[48]0" height="3[48]0"/, 'x="-200" y="-400" width="760" height="900"'), ...x], m.ms)); });
   m.taps?.forEach(([t, x, y]) => when(T + m.ms * t / 1000, () => sparks([x, y], 'hit', 5, 40)));
-  cue(.05, 'slash'); cue(T + .1, { fire: 'magic' }[moveKind(key)] || 'slash'); cue(hit, 'boom'); cue(hit, 'crit');
+  cue(.05, 'slash'); if (T > 0) cue(T + .1, { fire: 'magic' }[moveKind(key)] || 'slash'); cue(hit, 'boom'); cue(hit, 'crit');
   when(hit, () => { sparks(FOE, moveKind(key), 16, 110, '#ffe26a'); rays(FOE, 420); flashOn('#f'); shakeCam(9, 380); });
   an(div('name', `${name}<small>${tag}</small>`), [{ transform: 'translateX(-110%) skewX(-12deg)' }, { transform: 'translateX(3%) skewX(-4deg)', offset: .75 }, { transform: 'none' }], .05, .32);
   fade('#fff', 0, .22, 1, 0);
@@ -87,6 +90,7 @@ function logo(len, cta) {
   cue(0, 'heal'); cue(.68, 'boom'); cue(.72, 'win');
   when(.68, () => { rays([180, -90], 420); shakeCam(8, 380); });
   TRIO.forEach((_, i) => an($('#h' + i), [{ transform: 'translateY(320px)' }, { transform: 'translateY(-16px)', offset: .7 }, { transform: 'none' }], .7 + i * .12, .45));
+  [['kazesei', 36, 84], ['tsukisei', 170, 92], ['izumisei', 322, 84]].forEach(([k, x, y], i) => an(puts(spiritArt(k, .9), '#bx'), [{ transform: sky(x, y + 200, .2), opacity: 0 }, { transform: sky(x, y - 10, 1.15, 10), opacity: 1, offset: .7 }, { transform: sky(x, y, 1), opacity: 1 }], 1.1 + i * .1, .5));
   fade('#fff', 0, .5, 1, 0);
   if (!cta) { an(div('cap', '把<em>文字</em>搶回來吧！'), [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], 1.5, .3); return; }
   an(div('url', '從五十音開始，玩遊戲學日語<small>taichishadow.github.io/kotodama-quest</small>'), [{ transform: 'translateY(240px)' }, { transform: 'translateY(-8px)', offset: .75 }, { transform: 'none' }], 1.3, .4);
@@ -94,17 +98,21 @@ function logo(len, cta) {
 }
 function ogCard() {
   stage.innerHTML = world('temple', '', ['#3d6fc0', '#ffd9a0']).replace('0 -250 360 640', '0 0 360 189');
-  $('#cam').innerHTML = `<rect x="-20" y="-20" width="400" height="240" fill="url(#sk)"/>${KANA.slice(0, 16).map((k, i) => `<g transform="translate(${14 + i * 79 % 340} ${12 + i * 47 % 96}) scale(.5)" opacity=".8">${lamp(k)}</g>`).join('')}<path d="M-20 158q200-12 400 0v60H-20Z" fill="${BG.temple[1]}"/>
-    ${TRIO.map(([j, s], i) => `<g transform="translate(${8 + i * 56} ${66 + i % 2 * 5}) scale(.58)">${Art.hero({ sex: s, job: j, w: j === 'samurai' ? 1 : 0 })}</g>`).join('')}<g transform="translate(244 66) scale(.62)">${Art.koto()}</g>`;
+  $('#cam').innerHTML = `<rect x="-20" y="-20" width="400" height="240" fill="url(#sk)"/>${KANA.slice(0, 16).map((k, i) => 'かい'.includes(k) ? '' : `<g transform="translate(${14 + i * 79 % 340} ${12 + i * 47 % 96}) scale(.5)" opacity=".8">${lamp(k)}</g>`).join('')}<path d="M-20 158q200-12 400 0v60H-20Z" fill="${BG.temple[1]}"/>
+    ${TRIO.map(([j, s], i) => `<g transform="translate(${8 + i * 56} ${66 + i % 2 * 5}) scale(.58)">${Art.hero({ sex: s, job: j, w: j === 'samurai' ? 1 : 0 })}</g>`).join('')}${[['kazesei', 22, 70], ['izumisei', 80, 62], ['tsukisei', 136, 64]].map(([k, x, y]) => `<g transform="translate(${x} ${y})">${spiritArt(k, .5)}</g>`).join('')}<g transform="translate(244 66) scale(.62)">${Art.koto()}</g>`;
   const d = div('logo', '言霊クエスト'); d.lang = 'ja'; d.style.cssText = 'top:22px;font-size:116px;-webkit-text-stroke-width:22px;white-space:nowrap';
   div('cap', '答對<em>日語</em>，才能出招！').style.cssText = 'bottom:14px;font-size:46px;-webkit-text-stroke-width:12px';
 }
 const FILMS = { // [開始, 結束, 分鏡]
   intro: [[0, 5.4, village], [5.4, 10.6, theft],
-    [10.6, 12.9, hero('taichi', 'm', 'inyo', 0, 5, '太極武術家', '以柔克剛', ['#16335e', '#5fa8d8'], .3)],
-    [12.9, 15.2, hero('samurai', 'm', 'midare', 2, 17, '日本武士', '一刀定勝負', ['#4a1230', '#e0705a'], .3)],
-    [15.2, 17.7, hero('mage', 'f', 'ryusei', 0, 23, '魔法師', '詠唱言霊之力', ['#1c1740', '#8a5fd0'], .3)],
-    [17.7, 21.6, horde], [21.6, 27, logo]],
+    // 每個職業兩個鏡頭：原本的流派快閃，新流派放奧義
+    [10.6, 11.75, hero('taichi', 'm', 'inyo', 0, 5, '武術家', '太極拳・以柔克剛', ['#16335e', '#5fa8d8'], .55)],
+    [11.75, 14.05, hero('taichi', 'm', 'mouko', 0, 5, '八極拳', '貼身爆發', ['#4a1f10', '#f0904a'], 1.45)],
+    [14.05, 15.2, hero('samurai', 'm', 'midare', 2, 17, '武士', '武士刀・一刀定勝負', ['#4a1230', '#e0705a'], .55)],
+    [15.2, 17.5, hero('samurai', 'm', 'daisharin', 0, 17, '薙刀', '一掃千軍', ['#0f3a44', '#4fb0a8'], 1.45)],
+    [17.5, 18.65, hero('mage', 'f', 'ryusei', 0, 23, '賢者', '元素魔法・詠唱言霊', ['#1c1740', '#8a5fd0'], .55)],
+    [18.65, 21.15, hero('mage', 'f', 'seireio', 0, 23, '精靈魔法', '呼喚萬物之名', ['#123a2c', '#6fbf7a'], 1.5)],
+    [21.15, 25.05, horde], [25.05, 30.45, logo]],
   outro: [[0, 5, l => logo(l, true)]],
   og: [[0, 3, ogCard]],
 };
@@ -115,16 +123,16 @@ const DONE = { clear: Array(30).fill(3), pals: Array(30).fill(2), pal: 5, news: 
 const TAKES = [
   [9, '看不懂五十音？<br>用<em>圖像聯想</em>記！', { job: 'taichi', easy: true, news: 9 }, 'drill(0,0)', []],
   [13, '答對就<em>出招</em>！', { job: 'taichi', lv: 3, clear: [3, 3], news: 9 }, 'battle(1)', ['suishu', 'unshu']],
-  [11, '三種職業，<br>二十四種<em>招式</em>', { job: 'samurai', lv: 30, ...DONE }, 'battle(17);B.res=5;hud()', ['iai', 'midare']],
-  [11, '三十隻妖怪，<br>各有<em>特性</em>', { job: 'mage', sex: 'f', lv: 30, ...DONE }, 'battle(23);B.res=5;hud()', ['ryusei', 'inazuma']],
+  [11, '三種職業，<br>四十八種<em>招式</em>', { job: 'samurai', lv: 30, ...DONE }, 'battle(17);B.res=5;hud()', ['swap', 'daisharin']],
+  [11, '三十隻妖怪，<br>各有<em>特性</em>', { job: 'mage', st: 1, sex: 'f', lv: 30, ...DONE }, 'battle(23);B.res=5;hud()', ['seireio', 'hikari']],
   [4, '每天 3 個<em>小任務</em>', { job: 'taichi', lv: 12, ...DONE, clear: Array(12).fill(3) }, 'map()', []],
 ];
 let F, lastQ, qn = 0, idle = 0, used = 0, was = '';
 async function playTo(t) {
   const i = +film[4], [, text, s, code, moves] = TAKES[i];
   if (!F) {
-    const { job, lv = 1, sex = 'm', ...rest } = s, tier = lv > 9 ? 2 : 0;
-    const slot = { v: 1, name: '旅人', sex, job, jobs: { [job]: { lv, skills: JOBS[job].styles[0].skills.filter(k => k.lv <= lv).map(k => k.id) } }, gold: 320, ts: 1767200000000, gear: Object.fromEntries(Object.keys(JOBS).map(k => [k, { w: tier, o: tier, wo: tier, oo: tier }])), ...rest };
+    const { job, lv = 1, sex = 'm', st = 0, ...rest } = s, ids = n => JOBS[job].styles[n].skills.filter(k => k.lv <= lv).map(k => k.id), tier = lv > 9 ? 2 : 0;
+    const slot = { v: 1, name: '旅人', sex, job, jobs: { [job]: { lv, st, met: true, skills: ids(0), alt: { skills: ids(1) } } }, gold: 320, ts: 1767200000000, gear: Object.fromEntries(Object.keys(JOBS).map(k => [k, { w: tier, o: tier, wo: tier, oo: tier }])), ...rest };
     localStorage.setItem('kotodama-quest', JSON.stringify({ slots: [slot, null, null], set: { music: false, sfx: false, voice: true, relax: false } }));
     stage.innerHTML = `<div id="play"><div class="cap"><div>${text}</div></div><iframe></iframe></div>`;
     await new Promise(r => { $('iframe').onload = r; $('iframe').src = '../index.html'; }); F = $('iframe').contentWindow; await F.document.fonts.ready;
@@ -136,7 +144,8 @@ async function playTo(t) {
   qn = q && q === lastQ ? qn + 1 : 0; lastQ = q;
   idle = now === was ? idle + 1 : 0; was = now;
   if (q && qn === 27) $$('[data-o]', d).find(b => q.opts[b.dataset.o] === q.right)?.click();
-  else if (!q && idle === 14 && $('[data-k]:enabled', d)) ($(`[data-k="${moves[used++ % moves.length]}"]:enabled`, d) || $('[data-k]:enabled', d)).click();
+  else if (!q && idle === 14 && moves[used] === 'swap' && $('[data-swap]:enabled', d)) { used++; $('[data-swap]', d).click(); }
+  else if (!q && idle === (moves[used - 1] === 'swap' ? 20 : 14) && $('[data-k]:enabled', d)) ($(`[data-k="${moves[used++ % moves.length]}"]:enabled`, d) || $('[data-k]:enabled', d)).click();
   else if (!q && $('#goBtn', d) && idle === (i === 3 ? 60 : 24)) $('#goBtn', d).click();
   else if (!q && i === 0 && idle === 45) $('#panel .main', d)?.click();
 }

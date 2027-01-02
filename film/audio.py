@@ -56,13 +56,13 @@ class Mix:
         with wave.open(name, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x.T / peak * .88 * 32767).astype('<i2').tobytes())
 
 load = lambda n: json.load(open(f'build/{n}.json', encoding='utf-8'))
-m = Mix(27); log = load('intro')
+m = Mix(30.45); log = load('intro')
 for i, n in enumerate([0, 2, 3, 5, 4, 3, 2, 3, 5, 6, 5, 3]): m.put(koto(SCALE[n], 2.2), .3 + i * .42, .16, .35 + i % 3 * .15)
 m.put(pad([146.8, 220, 293.7], 6), 0, .07); m.put(pad([73.4, 77.8, 110], 5.4), 5.3, .16)
 for i in range(7): m.put(taiko(52, 1), 5.9 + i * .66, .3)
-m.drive(10.6, 17.7); m.drive(17.7, 21.5, .8)
-for i in range(8): m.put(taiko(90), 20.6 + i * .125, .06 + i * .03)
-m.put(pad([146.8, 220, 293.7, 440], 5.2), 21.6, .1); m.drive(22.2, 26, .7); m.cues(log); m.save('build/intro.wav', 1)
+m.drive(10.6, 21.15); m.drive(21.15, 24.95, .8)
+for i in range(8): m.put(taiko(90), 24.05 + i * .125, .06 + i * .03)
+m.put(pad([146.8, 220, 293.7, 440], 5.2), 25.05, .1); m.drive(25.65, 29.45, .7); m.cues(log); m.save('build/intro.wav', 1)
 
 cuts = [(a, float(b), float(c)) for a, b, c in map(str.split, open('cuts.txt'))]
 m = Mix(sum(c - b for _, b, c in cuts)); t = 0
