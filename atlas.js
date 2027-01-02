@@ -84,9 +84,11 @@ async function travel(g) {
   const step = Math.sign(g - from), pts = [];
   for (let i = from; i !== g; i += step) { const c = bend(stopAt(STAGES[i]), stopAt(STAGES[i + step])); for (let t = 0; t < 8; t++) pts.push(onBend(c, t / 8)); }
   pts.push(stopAt(STAGES[g]));
-  walking = true; me.classList.add('go');
+  walking = true; me.classList.add('walking');
   const a = me.animate(pts.map(([x, y]) => ({ left: `${x / 3.6}%`, top: `${y / MAP_H * 100}%` })), { duration: Math.min(1100, 300 + 250 * Math.abs(g - from)) * SPEED, easing: 'ease-in-out', fill: 'forwards' });
   await a.finished.catch(() => {});
-  walking = false;
-  if (me.isConnected && modal.hidden) lesson(g); // 走到一半去了別的畫面，就不打開
+  walking = false; me.classList.remove('walking');
+  // 走路時打開了設定之類的視窗，就等關掉再進關卡
+  if (!modal.hidden) await new Promise(ok => { const o = new MutationObserver(() => { if (modal.hidden) { o.disconnect(); ok(); } }); o.observe(modal, { attributes: true, attributeFilter: ['hidden'] }); });
+  if (me.isConnected) lesson(g); // 走到一半去了別的畫面，就不打開
 }

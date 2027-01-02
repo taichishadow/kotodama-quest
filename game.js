@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.13.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="film">看片頭</button>　<button class="link" data-act="settings">設定</button>　版本 0.13.1<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 /* ---------- 片頭：第一次打開時問一次，按了播放才下載影片 ---------- */
 const FILM = KEY + '-film';
@@ -131,9 +131,9 @@ let lessonAt = 0;
 function lesson(g) {
   lessonAt = g;
   const s = STAGES[g], here = ALL.filter(x => x.stage === g), by = t => here.filter(x => x.type === t);
+  zone = s.zone; spots[zone] = g;
   if (!here.length) return battle(g);
   Snd.load?.(here);
-  zone = s.zone; spots[zone] = g;
   show('lesson', `${head(s.label, 'map')}<p class="hint">這一關的新內容。${S.easy && by('kana').length ? '點一下可以看圖卡、聽發音。' : Snd.canSpeak() ? '點一下可以聽發音。' : ''}</p>${NOTES[g] ? `<p class="up">${plain(NOTES[g])}</p>` : ''}
     <button class="stage" data-act="foe" data-i="${g}">${palIcon(s)}<span><small>這一關的妖怪・${placeOf(s)}</small><b>${ja(s.jp)}</b><small>看背景故事和招式</small></span></button>
     ${S.easy ? easyRows(g) : by('kana').length ? `<div class="kgrid">${by('kana').map(cellOf).join('')}</div>` : ''}${by('word').length ? `${by('kana').length ? `<h3>單字${S.easy && g < 6 ? '（先聽聽看，還不用背）' : ''}</h3>` : ''}<div class="wgrid">${by('word').map(cellOf).join('')}</div>` : ''}
