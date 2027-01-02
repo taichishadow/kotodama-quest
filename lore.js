@@ -75,7 +75,7 @@ function foes() {
 let goBack = null;
 // 記住從哪一頁、捲到哪裡來的，按返回就回到原處
 function remember() {
-  const from = { create, jobpage: jobs, skillpage: skills, lesson: () => lesson(lessonAt), pals: () => pals(), heroes, foes }[app.className], y = window.scrollY;
+  const from = { create, jobpage: jobs, shop, skillpage: skills, lesson: () => lesson(lessonAt), pals: () => pals(), heroes, foes }[app.className], y = window.scrollY;
   if (from) goBack = () => { from(); window.scrollTo(0, y); };
 }
 function leave() { B = null; (goBack || title)(); }
@@ -92,15 +92,32 @@ const facts = rows => `<dl class="facts">${rows.map(([a, b]) => `<dt>${a}</dt><d
 const moveCard = (attr, s, note, zh, cls = '') => `<button class="mvb ${cls}" ${attr} aria-pressed="false"><b lang="ja">${rb(s)}</b><small>${note}</small><span>${zh}</span></button>`;
 const marked = el => $$('.mvb').forEach(x => x.setAttribute('aria-pressed', x === el));
 
-function who(k, m) {
-  remember();
+// 試穿：介紹頁上的角色現在穿什麼。只換畫面，不會真的換裝或花錢
+let fit = null;
+const gearIcon = (o, t, i) => t === 'w' && o.job === 'samurai' ? Art.icon(`<g ${L}>${katana(i)}</g>`, '78 26 90 98') : Art.icon(Art.hero({ ...o, [t]: i }), t === 'w' ? (o.job === 'taichi' ? '78 78 44 44' : '80 6 80 110') : '14 60 96 92');
+const gearNames = (k, t) => JOBS[k][t === 'w' ? 'weapons' : 'outfits'];
+function gearRow(k, t) {
+  const own = S?.gear[k][t + 'o'] ?? 0;
+  return `<h4>${t === 'w' ? '武器' : '服裝'}</h4><div class="foegrid">${gearNames(k, t).map(([jp, zh], i) => `<button class="gear" data-act="tryon" data-t="${t}" data-i="${i}" aria-pressed="${fit[t] === i}">${gearIcon(fit, t, i)}<b>${ja(jp)}</b><small>${zh}</small><small>${i <= own ? '<span class="ok">已擁有</span>' : `${PRICE[t][i]} 金`}</small></button>`).join('')}</div>`;
+}
+function tryOn(t, i) {
+  fit = { ...fit, [t]: i }; setStage(STAGES[0], fit); marked(null);
+  $$('.gear').forEach(x => x.setAttribute('aria-pressed', fit[x.dataset.t] === +x.dataset.i));
+  const [jp, zh] = gearNames(fit.job, t)[i];
+  $('#log').innerHTML = `${ja(jp)}　${zh}・${i ? `${t === 'w' ? '攻擊' : '體力'} +${TIER[i] * 100}%` : '基本裝備'}`;
+}
+// m 直接示範這一招；t、i 直接試穿這件裝備
+function who(k, m, t, i) {
+  remember(); fit = heroLook(k);
   const j = JOBS[k], l = HERO_LORE[k], mine = S?.jobs[k]?.skills || [];
   profile(j.zh, `「${l.quote}」`, `<div class="zones">${Object.entries(JOBS).map(([x, y]) => `<button data-act="who" data-k="${x}" aria-pressed="${x === k}">${y.zh}</button>`).join('')}</div>
     <h3>招式預覽</h3><p class="hint">點一招就會示範，還沒學會的也能看。</p>
     <div class="mvs">${j.skills.map((s, i) => moveCard(`data-act="demo" data-k="${s.id}"`, s, `${ja(costText(s, j.res))}${s.el ? `・${EL[s.el]}屬性` : ''}・${mine.includes(s.id) ? '<span class="ok">已學會</span>' : `Lv ${s.lv}`}`, s.zh, i === 0 || i === 7 ? 'wide' : '')).join('')}</div>
+    <section class="story" id="gear"><h3>裝備預覽</h3><p class="hint">點一下就會換上，只是試穿，不會花金幣。</p>${gearRow(k, 'w')}${gearRow(k, 'o')}<button class="main" data-act="demo" data-k="${j.skills[0].id}">▶ 穿這套出招</button></section>
     <section class="story"><h3>背景故事</h3>${l.story.map(t => `<p>${t}</p>`).join('')}${facts([['出身', l.from], ['擅長', l.good], ['罩門', l.bad]])}</section>
     <section class="story"><h3>打法</h3><p>${j.how}</p></section>`);
-  setStage(STAGES[0], heroLook(k));
+  setStage(STAGES[0], fit);
+  if (t) { tryOn(t, i); $('#gear').scrollIntoView({ block: 'end' }); }
   if (m) demo(m, $(`.mvb[data-k="${m}"]`));
 }
 function foe(g) {
@@ -114,7 +131,7 @@ function foe(g) {
 
 /* ---------- 播放 ---------- */
 async function demo(key, el) {
-  const s = SKILLS[key], b = setStage(STAGES[0], heroLook(s.job));
+  const s = SKILLS[key], b = setStage(STAGES[0], fit);
   marked(el); $('#log').innerHTML = `${ja(s.jp)}　${s.zh}`;
   await wait(b, 200);
   for (let h = 0; h < (s.hits || 1); h++) {
