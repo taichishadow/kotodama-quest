@@ -17,7 +17,7 @@ function battle(g) { // g = -1 是復仇怪
       <g transform="${s.boss ? 'translate(200 72) scale(1.12)' : 'translate(208 92)'}"><g id="f" class="idle late">${art}</g></g>
       ${palScene(b.pal)}<g transform="translate(28 92)"><g id="p" class="idle">${Art.hero(look())}</g></g><g id="fx"></g></g></svg>
       <div class="hud"><div><b>${esc(S.name)}</b> <small>Lv ${lv}</small><div class="bar"><i id="php"></i></div><small id="phpt"></small><div id="qi" role="img"></div><small id="palpt"></small></div>
-      <div><b lang="ja">${s.jp}</b><div class="bar foe"><i id="fhp"></i></div><small id="fhpt"></small>${style().id === 'genso' && s.weak ? `<small class="weak">弱 ${EL[s.weak]}・抗 ${EL[s.resist]}</small>` : ''}<small id="trait"></small></div></div>
+      <div><b lang="ja">${s.jp}</b><div class="bar foe"><i id="fhp"></i></div><small id="fhpt"></small>${s.weak ? `<small class="weak" id="weak">弱 ${EL[s.weak]}・抗 ${EL[s.resist]}</small>` : ''}<small id="trait"></small></div></div>
       <button class="round flee" data-act="flee" aria-label="離開戰鬥">✕</button><p id="log" aria-live="polite"></p></div><div id="panel"></div>`);
   hud(); log(s.say); enter(s.boss);
   $('#panel').innerHTML = `<div class="intro"><p class="foe-name" lang="ja">${rb(s)}</p><p>${s.zh}${s.boss ? '（頭目）' : ''}出現了！</p>${traitIntro(s)}${s.lv > lv + 2 ? `<p class="warn">建議等級 ${s.lv}，你現在是 ${lv}</p>` : ''}<button class="main" id="goBtn">開始戰鬥</button></div>`;
@@ -28,6 +28,7 @@ const log = t => { $('#log').textContent = t; };
 function hud() {
   const b = B, set = (id, v, m) => { $('#' + id).style.width = v / m * 100 + '%'; $(`#${id}t`).textContent = `${v} / ${m}`; };
   set('php', b.hp, b.max); set('fhp', b.foe, b.s.hp);
+  const w = $('#weak'); if (w) w.style.display = style().id === 'genso' ? '' : 'none';
   $('#palpt').innerHTML = palPips(b.pal); $('#trait').textContent = traitHud(b);
   const q = $('#qi'), name = jobInfo().res;
   q.innerHTML = `${ja(name)} ` + Array.from({ length: RES_MAX }, (_, k) => `<i class="${k < b.res ? 'on' : ''}"></i>`).join('') + (b.boost > 1 ? '<em>蓄</em>' : '') + (b.shield ? '<em>護</em>' : '') + selfHud(b);
@@ -90,6 +91,26 @@ const pickSkill = b => new Promise(done => {
   };
 });
 
+// 場上的精靈：攻擊答對後行動一次，答錯就不動。剛召喚的那回合已經出過手，從下一回合開始算 3 回合
+async function spiritAct(b, ok) {
+  const p = b.spirit; if (!p) return;
+  p.on = !!p.ward && (ok || p.fresh); // 樹の精霊：這回合幫忙擋
+  if (!ok || p.fresh || b.foe <= 0) return;
+  const name = SKILLS[p.id].jp;
+  await spiritMove(b, p, () => {
+    if (p.atk) { const d = vary(myAtk() * p.atk); b.foe = Math.max(0, b.foe - d); pop('f', d); Snd.fx('hit'); log(`${name}追加一擊！`); }
+    if (p.heal) { const v = Math.min(b.max - b.hp, Math.round(b.max * p.heal)); b.hp += v; if (v) pop('p', '+' + v, 'heal'); if (!p.atk) { Snd.fx('heal'); log(`${name}替你療傷！`); } }
+    if (p.ward) { Snd.fx('block'); log(`${name}擋在你前面！`); }
+    if (p.res) { gain(b, p.res); Snd.fx('heal'); log(`${name}分給你魔力！`); }
+    hud();
+  });
+}
+function spiritEnd(b) {
+  const p = b.spirit; if (!p) return;
+  if (p.fresh) p.fresh = false; else if (!--p.left) b.spirit = null;
+  showSpirit(b);
+}
+
 async function loop(b) {
   const atk = myAtk();
   while (B === b) {
@@ -98,7 +119,7 @@ async function loop(b) {
     /* 我方 */
     const key = await pickSkill(b), sk = SKILLS[key], spent = sk.all ? b.res : sk.cost, plus = 1 + .12 * (deck().up[key] || 0), rule = style().rule;
     b.res -= spent; b.ice = false; hud();
-    let healed = false;
+    let healed = false, good = false;
     for (let h = 0; h < (sk.hits || 1) && b.foe > 0; h++) {
       if (h) log('連擊！再一題！');
       const combo = rule.combo && !sk.all ? 1 + rule.combo * b.res : 1;
@@ -106,7 +127,7 @@ async function loop(b) {
       const critX = rule.crit || 1.5, el = !sk.el || !b.s.weak ? 1 : sk.el === b.s.weak ? 1.4 : sk.el === b.s.resist ? .7 : 1;
       const spell = S.job === 'mage' && r.ok && /^(build|buildk|order)$/.test(r.kind) ? 1.15 : 1;
       const tr = sk.power ? traitHit(b, r) : { x: 1, t: '' }; // 硬殼、飄忽
-      const d = sk.power ? vary(tr.x * atk * sk.power * plus * combo * el * spell * b.boost * (sk.all ? spent : 1) * (r.ok ? (r.fast ? critX : 1) : .2)) : 0;
+      const d = sk.power ? vary(tr.x * atk * sk.power * (b.spirit && sk.echo || 1) * plus * combo * el * spell * b.boost * (sk.all ? spent : 1) * (r.ok ? (r.fast ? critX : 1) : .2)) : 0;
       if (sk.power && h === (sk.hits || 1) - 1) b.boost = 1; // 蓄力用在整套連擊
       shout(sk.jp + '！');
       await playMove(b, key, r.ok, h, sfx => {
@@ -116,21 +137,23 @@ async function loop(b) {
         } else { log(r.ok ? (sk.charge ? '蓄力完成！下一擊威力大增！' : '溫暖的光包圍全身！') : '沒有成功……'); Snd.fx(r.ok ? 'heal' : 'bad'); }
         hud();
       }, r.fast);
+      good = r.ok;
       if (r.ok) {
         if (b.burn) { b.burn = false; log('火熄滅了！'); }
         if (sk.heal && !healed) { healed = true; const v = Math.min(b.max - b.hp, Math.round(b.max * sk.heal * plus)); b.hp += v; if (v) pop('p', '+' + v, 'heal'); }
         if (sk.charge) b.boost = sk.charge * plus;
         if (sk.guard) b.shield = true;
         if (sk.weaken) { b.weak = 3; if (b.foe > 0) log(`${b.s.zh}變弱了！`); }
+        if (sk.spirit) { b.spirit = { ...sk.spirit, id: key, left: 3, fresh: true }; showSpirit(b); }
         if (rule.base && !sk.cost) gain(b, rule.base);
         if (rule.hit && !h) gain(b, rule.hit[r.fast ? 1 : 0]);
       }
       hud(); await wait(b, 250);
     }
-    await palAct(b);
+    await spiritAct(b, good); await palAct(b);
     if (b.foe <= 0) { await foeDown(b); return finish(b, true); }
     /* 敵方 */
-    const heavy = isHeavy(b), foeAtk = b.s.atk * (b.weak > 0 ? .7 : 1) * (1 + .15 * b.rage);
+    const heavy = isHeavy(b), foeAtk = b.s.atk * (b.spirit?.on ? 1 - b.spirit.ward : 1) * (b.weak > 0 ? .7 : 1) * (1 + .15 * b.rage);
     if (b.weak) b.weak--;
     log(heavy ? `${b.s.zh}使出「${b.s.heavy}」！連擋兩次！` : `${b.s.zh}攻過來了！${S.easy ? '答對就能格擋！' : '快格擋！'}`);
     if (heavy) await cutin(b, foeArt(b.s), '-20 -24 150 120', b.s.heavy, true);
@@ -157,7 +180,7 @@ async function loop(b) {
       await wait(b, 200);
       await palAct(b);
     }
-    b.shield = false; hud();
+    b.shield = false; spiritEnd(b); hud();
     if (b.hp <= 0) { await heroDown(b); return finish(b, false); }
     if (b.foe <= 0) { await foeDown(b); return finish(b, true); }
   }

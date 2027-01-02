@@ -11,7 +11,8 @@ const EL = { fire: '火', water: '水', bolt: '雷' };
 // steady 格擋成功時傷害再乘上多少。流派的武器名稱不同時，另外寫 weapons（階級和價格共用）
 // 招式依序是：根、左1、右1、左2、右2、左3、右3、奧義。左右兩條路線各自往下學。
 // power 威力；hits 連擊；all 耗盡全部資源並乘上數量；heal 回復比例；charge 下一擊倍率；
-// guard 下次受傷減半且作答時間 +4 秒；weaken 敵人兩回合攻擊力下降；el 屬性
+// guard 下次受傷減半且作答時間 +4 秒；weaken 敵人兩回合攻擊力下降；el 屬性；
+// spirit 召喚精靈留場 3 回合，每回合攻擊答對後：atk 追加攻擊、heal 回復、ward 擋掉多少傷害、res 得到資源；echo 有精靈在場時威力乘上多少
 const JOBS = {
   taichi: {
     zh: '武術家', jp: '武術家', yomi: 'ぶじゅつか', res: '氣', start: 0, tip: '太極以柔克剛，八極貼身爆發',
@@ -89,7 +90,7 @@ const JOBS = {
     outfits: [['藍の着物', '靛藍和服'], ['臙脂の着物', '胭脂和服'], ['白銀の羽織', '白銀羽織']],
   },
   mage: {
-    zh: '賢者', jp: '賢者', yomi: 'けんじゃ', res: '魔力', start: 2, tip: '火、水、雷，打中弱點更痛',
+    zh: '賢者', jp: '賢者', yomi: 'けんじゃ', res: '魔力', start: 2, tip: '元素打弱點，精靈當幫手',
     styles: [
       {
         id: 'genso', zh: '元素魔法', jp: '元素魔法', tip: '火、水、雷，打中弱點更痛',
@@ -104,6 +105,21 @@ const JOBS = {
           { id: 'koori', jp: '氷の壁', yomi: 'こおりのかべ', cost: 1, lv: 8, zh: '冰牆護身，下次受傷減半', power: .9, guard: true, el: 'water' },
           { id: 'inazuma', jp: '稲妻', yomi: 'いなずま', cost: 3, lv: 10, zh: '雷擊，敵人兩回合變弱', power: 2, weaken: true, el: 'bolt' },
           { id: 'ryusei', jp: '流星', yomi: 'りゅうせい', cost: 3, lv: 13, zh: '奧義：耗盡魔力召喚流星', power: .95, all: true },
+        ],
+      },
+      {
+        id: 'seirei', zh: '精靈魔法', jp: '精霊魔法', tip: '召喚精靈留在場上幫忙',
+        how: '召喚的精靈會<b>停留 3 回合</b>。每回合只要<b>攻擊答對</b>，牠就幫你一次；答錯，牠那回合就不動。場上只能有一隻，叫出新的會取代舊的。有精靈在場時，「共鳴」的威力大增。光の玉答對會回復魔力。',
+        rule: { guard: [1, 1], base: 1 },
+        skills: [
+          { id: 'hikari', jp: '光の玉', yomi: 'ひかりのたま', cost: 0, lv: 1, zh: '光球，答對回復 1 魔力', power: 1 },
+          { id: 'kazesei', jp: '風の精霊', yomi: 'かぜのせいれい', cost: 1, lv: 2, zh: '召喚：每回合追加攻擊', power: .9, spirit: { atk: .5 } },
+          { id: 'izumisei', jp: '泉の精霊', yomi: 'いずみのせいれい', cost: 1, lv: 3, zh: '召喚：每回合回復體力', power: .9, spirit: { heal: .1 } },
+          { id: 'kisei', jp: '樹の精霊', yomi: 'きのせいれい', cost: 1, lv: 4, zh: '召喚：每回合擋 40% 傷害', power: .9, spirit: { ward: .4 } },
+          { id: 'tsuru', jp: '蔓縛り', yomi: 'つるしばり', cost: 2, lv: 6, zh: '敵人兩回合變弱', power: 2, weaken: true },
+          { id: 'tsukisei', jp: '月の精霊', yomi: 'つきのせいれい', cost: 1, lv: 8, zh: '召喚：每回合多 1 魔力', power: .9, spirit: { res: 1 } },
+          { id: 'kyomei', jp: '共鳴', yomi: 'きょうめい', cost: 2, lv: 10, zh: '有精靈在場，威力加倍', power: 1.5, echo: 2 },
+          { id: 'seireio', jp: '精霊王', yomi: 'せいれいおう', cost: 5, lv: 13, zh: '奧義：重擊，並留場幫忙', power: 4, spirit: { atk: .6, heal: .1 } },
         ],
       },
     ],

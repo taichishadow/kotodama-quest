@@ -81,13 +81,14 @@ async function cutin(b, art, box, name, foe) {
 }
 
 /* ---------- 主角出招 ---------- */
-const moveKind = key => ({ fire: 'fire', water: 'water', bolt: 'bolt' }[SKILLS[key].el] || (key === 'midare' ? 'petal' : key === 'ryusei' ? 'fire' : 'hit'));
-const AURA = { taichi: '#8fd6ff', hakkyoku: '#ff9a4a', katana: '#ffd76a', naginata: '#5fd8d0', genso: '#c9a6ff' };
+const moveKind = key => ({ fire: 'fire', water: 'water', bolt: 'bolt' }[SKILLS[key].el] || (key === 'midare' ? 'petal' : key === 'ryusei' ? 'fire' : key === 'izumisei' ? 'water' : key === 'tsuru' || key === 'seireio' ? 'petal' : 'hit'));
+const AURA = { taichi: '#8fd6ff', hakkyoku: '#ff9a4a', katana: '#ffd76a', naginata: '#5fd8d0', genso: '#c9a6ff', seirei: '#8df0a8' };
 const styleId = o => JOBS[o.job].styles[o.st || 0].id, auraOf = key => AURA[JOBS[SKILLS[key].job].styles[SKILLS[key].st].id];
 // 擺出流派的站姿；會兩種流派的職業再加一圈光暈
 function stand(o) {
   const id = styleId(o), s = STANCE[id] || STAND;
   for (const k of ['u', 'a', 'b', 'l']) $(JOINT[k]).style.transform = s === STAND ? '' : k === 'l' ? legs(s.l) : at(...s[k]);
+  $('#p .motes')?.remove(); if (id === 'seirei') svgNode(MOTES, 'motes', '#p');
   $('#p').style.filter = JOBS[o.job].styles[1] ? `drop-shadow(0 0 3px ${AURA[id]})` : '';
 }
 // 換流派：轉一圈，轉到側面時換成新的架式
@@ -202,6 +203,7 @@ const GUARD = {
   katana: { a: [-4, -2, -58], b: [26, -8, -120], fx: '<path d="M-6-44L8 0-6 44M-22-20L26 22M-22 20L26-22" fill="none" stroke="#fff3cf" stroke-width="6" stroke-linecap="round"/>', spin: 20, c: '#ffe26a' },
   naginata: { a: [2, -6, -34], b: [34, -6, -110], fx: '<g fill="none" stroke-linecap="round"><circle r="42" stroke="#7fe6dd" stroke-width="8" stroke-dasharray="70 18"/><circle r="27" stroke="#fff" stroke-width="4" stroke-dasharray="36 20"/></g>', spin: 540, c: '#7fe6dd' },
   genso: { a: [10, -4, -6], b: [30, 0, -110], fx: '<path d="M0-46L38-23V23L0 46-38 23V-23Z" fill="#c9a6ff55" stroke="#e4d4ff" stroke-width="6"/><path d="M0-26L22-13V13L0 26-22 13V-13Z" fill="none" stroke="#fff" stroke-width="3"/>', spin: 30, c: '#c9a6ff' },
+  seirei: { a: [6, -10, -30], b: [10, -4, 120], fx: `<circle r="40" fill="#8df0a833" stroke="#d6ffe0" stroke-width="4"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((r, i) => `<path transform="rotate(${r})" d="M-8-40Q4-56 16-40 4-32-8-40Z" fill="${i % 2 ? '#a8e08a' : '#6fc46a'}" stroke="#2b2440" stroke-width="2"/>`).join('')}`, spin: 200, c: '#8df0a8' },
 };
 // 怪物真的打過來。打中的瞬間呼叫 onHit（算傷害），r 是剛才那題的結果
 async function foeStrike(b, r, heavy, onHit) {
@@ -247,6 +249,37 @@ async function counter(b, strong, onHit) {
   sparks(FOE, 'hit', strong ? 10 : 6, 60, '#8fd6ff'); flashOn('#f'); if (strong) rays(FOE, 220);
   spawn([ring(...FOE, 34, '#8fd6ff', 7), 0, 1, at(0, 0, 0, sc(.3)), at(0, 0, 0, sc(1.8))], 320 * SPEED);
   await hitStop(b, list, strong ? 70 : 40); await wait(b, 620 * .58);
+}
+// 場上的精靈，停在主角左後方，下面的點是還剩幾回合
+const SEAT = [32, 128];
+function showSpirit(b) {
+  const p = b.spirit, old = $('#spirit');
+  if (!p) { if (old) { old.id = ''; old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: Math.max(1, 400 * SPEED), fill: 'both' }).onfinish = () => old.remove(); } return; }
+  if (old?.dataset.k !== p.id) {
+    old?.remove(); if (!$('#fx')) return;
+    const g = svgNode(`<g transform="translate(${SEAT})"><g class="body"><g class="idle late">${spiritArt(p.id, p.atk && p.heal ? .9 : .95)}</g></g><g class="left"></g></g>`, '');
+    g.id = 'spirit'; g.dataset.k = p.id; $('#fx').before(g);
+    if (!calm.matches) { g.querySelector('.body').animate([{ transform: 'translate(60px,40px) scale(.1)' }, { transform: 'translate(0,-6px) scale(1.2)', offset: .7 }, { transform: 'none' }], { duration: Math.max(1, 420 * SPEED), easing: 'ease-out' }); sparks(SEAT, 'hit', 6, 30, AURA.seirei); }
+  }
+  $('#spirit .left').innerHTML = [0, 1, 2].map(i => `<circle cx="${i * 11 - 11}" cy="33" r="4" fill="${i < p.left ? '#ffe26a' : '#fff'}" stroke="#2b2440" stroke-width="2"/>`).join('');
+}
+// 精靈出手：攻擊飛過去撞，治療和魔力灑光，守護擋到前面
+async function spiritMove(b, p, onHit) {
+  const s = $('#spirit .body');
+  if (calm.matches || !s) { onHit(); return wait(b, 400); }
+  const run = (rows, ms) => s.animate(rows.map(([offset, t, easing = 'ease-in-out']) => ({ offset, transform: t, easing })), { duration: Math.max(1, ms * SPEED) });
+  if (p.atk) {
+    const [x, y] = [FOE[0] - SEAT[0], FOE[1] - SEAT[1]], list = [run([[0, at(0)], [.22, at(-8, -14, -14), IN], [.46, at(x - 20, y, 14, sc(1.2)), OUT], [.64, at(x - 60, y - 70, -10)], [1, at(0)]], 800)];
+    await wait(b, 800 * .46); onHit(); sparks(FOE, 'hit', 8, 56, AURA.seirei); flashOn('#f'); shake(3, 160);
+    if (p.heal) healFx(0).forEach(x => spawn(x, 620 * SPEED));
+    await hitStop(b, list, 50); return wait(b, 800 * .54);
+  }
+  const spot = p.ward ? at(104, 50, 0, sc(1.3)) : at(62, -34, 0, sc(1.15));
+  run([[0, at(0)], [.35, spot], [.7, spot], [1, at(0)]], 820); await wait(b, 820 * .36); onHit();
+  if (p.heal) { healFx(0).forEach(x => spawn(x, 620 * SPEED)); sparks([88, 110], 'water', 7, 46); }
+  if (p.res) { [0, .2, .4].forEach((t, i) => spawn([ring(88, 150, 44, ['#ffe26a', '#fff6cf', '#ffe26a'][i], 5), t, t + .6, at(0, -60, 0, sc(1, .3)), at(0, 76, 0, sc(.8, .25))], 620 * SPEED)); sparks(HERO, 'hit', 8, 52, '#ffe88a'); }
+  if (p.ward) particle(GUARD.seirei.fx, 'translate(132px,168px) scale(.4)', 'translate(132px,168px) rotate(90deg) scale(1.3)', 560);
+  await wait(b, 820 * .64);
 }
 // 夥伴出手
 async function palMove(b, type, onHit) {

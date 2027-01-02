@@ -13,9 +13,10 @@ const HERO_LORE = {
       '那一夜輪到你守門。你聽見書架後面傳來咀嚼聲，衝進去時，整庫的書已經一個字都不剩。你取下牆上那把打刀，發誓把每一個字都追回來。'],
   },
   mage: {
-    quote: '咒文唸錯一個音，火球就會變成煙火。', from: '言靈之塔的見習生', good: '看穿弱點，用對的屬性攻擊', bad: '房間亂到連魔杖都找不到',
+    quote: '咒文唸錯一個音，火球就會變成煙火。', from: '言靈之塔的見習生', good: '自己施法，也和精靈當朋友', bad: '房間亂到連魔杖都找不到',
     story: ['魔法來自言靈，也就是住在話語裡的力量。你是言靈之塔最年輕的見習生，背咒文總是最快，闖的禍也總是最大。',
-      '巨龍佔領高塔那天，老師們的咒文一個接一個失效，只有你還記得最簡單的那一句：「ひのたま」。你靠著這顆小火球逃了出來，現在，你要一個字一個字把魔法學回來。'],
+      '巨龍佔領高塔那天，老師們的咒文一個接一個失效，只有你還記得最簡單的那一句：「ひのたま」。你靠著這顆小火球逃進森林。',
+      '森林裡的精靈也快要消失了，因為再也沒有人叫牠們的名字。你試著輕輕喊了一聲「かぜ」，一陣風就停在你的肩膀上。元素聽命令，精靈聽呼喚。你決定兩種都學，再把大家的名字一個一個找回來。'],
   },
 };
 // 妖怪，依關卡順序：[招式, 讀音, 招式說明, 背景故事]
@@ -135,6 +136,7 @@ function foe(g) {
 async function demo(key, el) {
   const s = SKILLS[key], b = setStage(STAGES[0], fit);
   marked(el); $('#log').innerHTML = `${ja(s.jp)}　${s.zh}`;
+  if (s.echo) { b.spirit = { id: 'kazesei', atk: 1, left: 3 }; showSpirit(b); } // 示範有精靈在場的樣子
   await wait(b, 200);
   for (let h = 0; h < (s.hits || 1); h++) {
     await playMove(b, key, true, h, sfx => Snd.fx(s.power ? sfx || 'hit' : 'heal'), false);
@@ -143,6 +145,10 @@ async function demo(key, el) {
     if (s.guard) pop('p', '護身', 'block');
     if (s.charge) pop('p', '蓄力', 'crit');
     if (s.weaken) pop('f', '變弱', 'block');
+    if (s.spirit) { // 精靈留下來，示範牠之後每回合會做什麼
+      b.spirit = { ...s.spirit, id: key, left: 3 }; showSpirit(b); await wait(b, 600);
+      await spiritMove(b, b.spirit, () => { const p = s.spirit; Snd.fx(p.atk ? 'hit' : p.ward ? 'block' : 'heal'); if (p.atk) pop('f', '追加', 'crit'); if (p.heal) pop('p', '回復', 'heal'); if (p.ward) pop('p', '守護', 'block'); if (p.res) pop('p', '魔力 +1', 'heal'); });
+    }
   }
 }
 async function strike(heavy, el) {
