@@ -43,16 +43,18 @@ function nextQ(b, quick) {
   const mage = S.job === 'mage', z = Math.floor(b.g / 6) * 6, kana = b.gr ? [] : b.pool.filter(x => x.type === 'kana' && x.stage >= z);
   let p = b.pool;
   // 假名區：開頭兩題和限時快答只考假名，其餘和單字混著出
-  if (kana.length) { const rest = p.filter(x => x.type !== 'kana'); p = quick || b.n < 2 || !rest.length || Math.random() > (mage ? .7 : .45) ? kana : rest; }
+  if (kana.length) { const rest = p.filter(x => x.type !== 'kana'); p = quick || b.n < 2 || !rest.length || (S.easy && b.g < 5) || Math.random() > (S.easy && b.g === 5 ? .25 : mage ? .7 : .45) ? kana : rest; }
   const it = choose(p, b.recent, b.g);
   b.recent.push(it.id); if (b.recent.length > 4) b.recent.shift();
   b.n++;
   return makeQ(it, quick, mage);
 }
 async function put(b, mode, extra) {
-  const q = nextQ(b, mode === 'guard'), r = await ask($('#panel'), q, DB.set.relax ? {} : timing(q, mode, extra));
+  const q = nextQ(b, mode === 'guard'), r = await ask($('#panel'), q, DB.set.relax || S.easy ? {} : timing(q, mode, extra));
   if (B !== b) return new Promise(() => {});
-  if (r.ok) b.right.add(r.it.id); else b.wrong.set(r.it.id, r.it);
+  if (S.easy) r.fast = r.ok && !r.hint; // 沒有限時，改成不看提示就爆擊或完美格擋
+  if (!r.ok || !r.hint) b.right[r.ok ? 'add' : 'delete'](r.it.id);
+  if (!r.ok) b.wrong.set(r.it.id, r.it);
   if (S.job === 'samurai') { r.ok ? gain(b, 1) : b.res = 0; hud(); }
   return r;
 }
@@ -114,7 +116,7 @@ async function loop(b) {
     /* 敵方 */
     const heavy = isHeavy(b), foeAtk = b.s.atk * (b.weak > 0 ? .7 : 1);
     if (b.weak) b.weak--;
-    log(heavy ? `${b.s.zh}使出「${b.s.heavy}」！連擋兩次！` : `${b.s.zh}攻過來了！快格擋！`); anim('f', 'lungeL');
+    log(heavy ? `${b.s.zh}使出「${b.s.heavy}」！連擋兩次！` : `${b.s.zh}攻過來了！${S.easy ? '答對就能格擋！' : '快格擋！'}`); anim('f', 'lungeL');
     await wait(b, 600);
     for (let h = 0; h < (heavy ? 2 : 1) && b.hp > 0 && b.foe > 0; h++) {
       const shield = b.shield, r = await put(b, 'guard', shield ? 4 : 0), cut = shield ? .5 : 1;

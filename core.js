@@ -37,6 +37,7 @@ function cleanSlot(o) {
     v: 1, name: String(o.name || '旅人').slice(0, 10), sex: o.sex === 'f' ? 'f' : 'm', job, jobs, gear,
     pot: [0, 1].map(i => num(o.pot?.[i], 0, POT_MAX, i ? 0 : 2)), gold: num(o.gold, 0, 1e9, 0), items,
     clear: STAGES.map((_, i) => num(o.clear?.[i], 0, 3, 0)), ts: num(o.ts, 0, 1e14, 0),
+    easy: o.easy === true, drill: Array.isArray(o.drill) ? [...new Set(o.drill)].filter(k => typeof k === 'string' && Object.hasOwn(ITEMS, 'k' + k)) : [], // 「完全沒學過」模式、練過的行
   };
 }
 const DB = { slots: [null, null, null], set: { music: true, sfx: true, voice: true, relax: false } };
@@ -94,11 +95,12 @@ function idleGain(now = Date.now()) {
 /* ---------- 間隔複習 ---------- */
 const GAP = [0, 10 * 6e4, DAY, 3 * DAY, 7 * DAY, 14 * DAY];
 const rec = id => S.items[id] || [0, 0, 0, 0]; // [熟練度, 下次複習時間, 答錯累積, 看過幾次]
-function grade(it, ok) {
+// hint：看提示才答對，不提升熟練度；soft：小練習答錯，不算進復仇怪
+function grade(it, ok, { hint, soft } = {}) {
   const r = [...rec(it.id)], now = Date.now();
   r[3]++;
-  if (ok) { if (r[1] <= now) { r[0] = Math.min(5, r[0] + 1); r[1] = now + GAP[r[0]]; } }
-  else { r[0] = Math.max(0, r[0] - 2); r[1] = now; r[2] = Math.min(9, r[2] + 1); }
+  if (ok) { if (!hint && r[1] <= now) { r[0] = Math.min(5, r[0] + 1); r[1] = now + GAP[r[0]]; } }
+  else { r[0] = Math.max(0, r[0] - 2); r[1] = now; if (!soft) r[2] = Math.min(9, r[2] + 1); }
   S.items[it.id] = r;
 }
 const grudges = () => ALL.filter(i => rec(i.id)[2] >= 2);

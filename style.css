@@ -82,6 +82,10 @@ mark{background:var(--red);color:#fff;border-radius:6px;padding:0 5px;font-size:
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @keyframes pop{0%{opacity:0;transform:translateY(12px)}20%{opacity:1}70%{opacity:1}to{opacity:0;transform:translateY(-36px)}}
 @keyframes shout{from{transform:scale(1.7);opacity:0}}
+/* 「完全沒學過」模式 */
+.kcard{grid-template-columns:minmax(0,1fr);background:#fff;border:2px solid var(--gold);border-radius:16px;padding:10px 14px;display:grid;gap:4px;text-align:center;color:var(--ink)}.kc-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}.kcard .kana{font-size:1.5rem}.kc-top .kana{font-size:3.4rem;line-height:1.1}.kc-pic{font-size:2.2rem;line-height:1.1}.kc-top b{font-size:1.5rem}.kc-top b small,.kgrid b small{margin-left:5px;font-weight:400}.kc-top>*{white-space:nowrap}.kc-top.yo{gap:8px}.kc-top.yo .kana{font-size:2.4rem;letter-spacing:-.08em}.kc-top.yo .kc-pic{font-size:1.8rem}.kgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.kgrid b small{font-size:.68rem}.snd{font-size:inherit;font-weight:700}
+.kcard .snd{background:#fbe3a2;color:#8a2a1f}.kcard+.row{margin-top:12px}.after b small{margin-left:4px;font-weight:400}.sticky button:disabled{opacity:1;background:#d8a39b;border-color:#c48d85}
+.hintbox{display:grid}.hintbox>button{justify-self:center}.train .kcard .kana{margin:0}
 /* 結果、技能、視窗 */
 .result{text-align:center}.result h1{color:var(--red);font-size:2.2rem}.result .big svg{height:130px}.result .stars{font-size:1.6rem}.up{background:#fdf0cc;border-radius:12px;padding:6px 10px}
 .sk{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px}.sk div{flex:1;display:grid}.sk em{font-style:normal;color:var(--green)}.has{border-color:#9fd0b0}

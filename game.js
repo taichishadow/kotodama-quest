@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.3.1<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.4.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 let draft = {};
 function create() {
@@ -35,14 +35,14 @@ function create() {
     <div class="pair">${['m', 'f'].map(s => `<button data-act="draft" data-k="sex" data-v="${s}" aria-pressed="${s === d.sex}">${body({ sex: s, job: d.job })}<b>${s === 'm' ? '男' : '女'}</b></button>`).join('')}</div>
     <label>名字<input id="name" maxlength="10" value="${esc(d.name)}" placeholder="旅人" autocomplete="off"></label>
     <h3>職業（之後可以隨時切換）</h3><div class="jobs">${Object.entries(JOBS).map(([k, j]) => `<button data-act="draft" data-k="job" data-v="${k}" aria-pressed="${k === d.job}"><b>${j.zh}</b><small>${j.tip}</small></button>`).join('')}</div>
-    <h3>日語程度</h3><div class="pair">${[['', '從零開始', '從五十音學起'], ['1', '我會五十音', '先做 20 題測驗']].map(([v, a, b]) => `<button data-act="draft" data-k="kana" data-v="${v}" aria-pressed="${v === d.kana}"><b>${a}</b><br><small>${b}</small></button>`).join('')}</div>
+    <h3>日語程度</h3><div class="jobs">${[['easy', '完全沒學過', '用注音和圖像記憶，不限時'], ['', '從零開始', '看得懂羅馬拼音，從五十音學起'], ['1', '我會五十音', '先做 20 題測驗']].map(([v, a, b]) => `<button data-act="draft" data-k="kana" data-v="${v}" aria-pressed="${v === d.kana}"><b>${a}</b><small>${b}</small></button>`).join('')}</div>
     <button class="main" data-act="begin">出發！</button>`);
 }
-const howTo = () => popup(`<h3>${jobInfo().zh}的打法</h3><ol><li><b>選招式、答日語</b>：答對就命中，答得快會爆擊。</li><li><b>敵人攻擊時快答</b>：答對就能格擋。</li><li>${jobInfo().how}</li></ol><p>每升一級有 1 點技能點，可以到「技能」學新招。覺得限時太緊張，可以在設定開啟「悠閒模式」。</p><button class="main" data-act="close">知道了</button>`);
+const howTo = () => popup(S.easy ? `<h3>${jobInfo().zh}的打法</h3><ol><li><b>先練習再開戰</b>：每一關先用圖像記住假名，一次只學一行。</li><li><b>選招式、答日語</b>：答對就命中。沒有時間限制，慢慢想。</li><li><b>敵人攻擊時</b>：答對就能格擋。</li><li><b>忘記了就按「💡 提示」</b>。不看提示就答對，會爆擊或完美格擋！</li><li>${jobInfo().how.replace('2.5 秒內答對', '不看提示就答對')}</li></ol><p>這個模式可以在設定開關。</p><button class="main" data-act="close">知道了</button>` : `<h3>${jobInfo().zh}的打法</h3><ol><li><b>選招式、答日語</b>：答對就命中，答得快會爆擊。</li><li><b>敵人攻擊時快答</b>：答對就能格擋。</li><li>${jobInfo().how}</li></ol><p>每升一級有 1 點技能點，可以到「技能」學新招。覺得限時太緊張，可以在設定開啟「悠閒模式」。</p><button class="main" data-act="close">知道了</button>`);
 function begin() {
-  S = DB.slots[slot] = cleanSlot({ v: 1, name: $('#name').value.trim(), sex: draft.sex, job: draft.job });
+  S = DB.slots[slot] = cleanSlot({ v: 1, name: $('#name').value.trim(), sex: draft.sex, job: draft.job, easy: draft.kana === 'easy' });
   save(); zone = 0;
-  if (draft.kana) return exam();
+  if (draft.kana === '1') return exam();
   map(); howTo();
 }
 
@@ -91,15 +91,17 @@ function idleCheck() {
 }
 
 /* ---------- 課前修行：先認識新內容再開打 ---------- */
+let lessonAt = 0;
 function lesson(g) {
+  lessonAt = g;
   const s = STAGES[g], here = ALL.filter(x => x.stage === g), by = t => here.filter(x => x.type === t);
   if (!here.length) return battle(g);
   Snd.load?.(here);
   zone = s.zone;
-  show('lesson', `${head(s.label, 'map')}<p class="hint">這一關的新內容。${Snd.canSpeak() ? '點一下可以聽發音。' : ''}</p>${NOTES[g] ? `<p class="up">${NOTES[g]}</p>` : ''}
-    ${by('kana').length ? `<div class="kgrid">${by('kana').map(cellOf).join('')}</div>` : ''}${by('word').length ? `${by('kana').length ? '<h3>單字</h3>' : ''}<div class="wgrid">${by('word').map(cellOf).join('')}</div>` : ''}
-    ${PATTERNS.map((p, i) => p[0] === g ? `<section class="pat"><h3 lang="ja">${p[1]}</h3><p>${p[2]}</p><div class="wgrid one">${by('sent').filter(x => x.p === i).map(cellOf).join('')}</div></section>` : '').join('')}
-    <div class="sticky"><button class="main" data-act="fight" data-i="${g}">準備好了，開戰！</button></div>`);
+  show('lesson', `${head(s.label, 'map')}<p class="hint">這一關的新內容。${S.easy && by('kana').length ? '點一下可以看圖卡、聽發音。' : Snd.canSpeak() ? '點一下可以聽發音。' : ''}</p>${NOTES[g] ? `<p class="up">${plain(NOTES[g])}</p>` : ''}
+    ${S.easy ? easyRows(g) : by('kana').length ? `<div class="kgrid">${by('kana').map(cellOf).join('')}</div>` : ''}${by('word').length ? `${by('kana').length ? `<h3>單字${S.easy && g < 6 ? '（先聽聽看，還不用背）' : ''}</h3>` : ''}<div class="wgrid">${by('word').map(cellOf).join('')}</div>` : ''}
+    ${PATTERNS.map((p, i) => p[0] === g ? `<section class="pat"><h3 lang="ja">${p[1]}</h3><p>${plain(p[2])}</p><div class="wgrid one">${by('sent').filter(x => x.p === i).map(cellOf).join('')}</div></section>` : '').join('')}
+    <div class="sticky"><button class="main" data-act="fight" data-i="${g}" ${ready(g) ? '' : 'disabled'}>${ready(g) ? '準備好了，開戰！' : '每一行都練過就能開戰'}</button></div>`);
 }
 
 /* ---------- 技能樹與修練 ---------- */
@@ -117,6 +119,7 @@ async function train(k) {
   const s = SKILLS[k], b = B = { train: k }, far = Math.max(0, S.clear.findLastIndex(Boolean)), recent = [];
   let pool = ALL.filter(x => x.stage <= far && (rec(x.id)[3] || x.stage >= far - 1));
   if (pool.length < 8) pool = ALL.filter(x => x.stage === 0);
+  if (novice()) pool = pool.filter(x => x.type === 'kana');
   show('train', `${head(`修練：${ja(s.jp)}`, 'skills')}<p class="hint" id="tn"></p><div id="panel"></div>`);
   let ok = 0;
   for (let n = 1; n <= 5; n++) {
@@ -175,6 +178,7 @@ function book(t = 0) {
 function settings() {
   const row = (k, n, d) => `<button class="sw" role="switch" aria-checked="${DB.set[k]}" data-act="toggle" data-k="${k}"><span><b>${n}</b><small>${d}</small></span><i></i></button>`;
   popup(`<h3>設定</h3>${row('music', '音樂', '和風背景音樂')}${row('sfx', '音效', '打擊和提示音')}${row('voice', '日語發音', Snd.hasClips ? '單字和句子的日語語音' : Snd.hasVoice() ? '使用裝置內建的日語語音' : '找不到語音檔，這台裝置也沒有日語語音')}${row('relax', '悠閒模式', '取消限時，也沒有快答爆擊')}
+    ${S ? `<button class="sw" role="switch" aria-checked="${S.easy}" data-act="easy"><span><b>「完全沒學過」模式</b><small>注音、圖像記憶、提示，不限時（只影響這個存檔）</small></span><i></i></button>` : ''}
     ${S ? '<button data-act="howto">目前職業的打法</button><button data-act="export">匯出存檔碼</button>' : ''}<p class="hint">日語語音　VOICEVOX:九州そら</p><button class="main" data-act="close">關閉</button>`);
 }
 function exportCode(s) {
@@ -206,7 +210,13 @@ const ACT = {
   },
   copy: async () => { const c = $('#code'); c.select(); try { await navigator.clipboard.writeText(c.value); toast('已複製'); } catch (e) { toast(document.execCommand('copy') ? '已複製' : '請長按文字自行複製'); } },
   toggle: (d, el) => { DB.set[d.k] = !DB.set[d.k]; el.setAttribute('aria-checked', DB.set[d.k]); if (d.k === 'voice') Snd.hush(); save(); },
-  say: d => Snd.say(ITEMS[d.id]),
+  say: d => {
+    const it = ITEMS[d.id];
+    if (S?.easy && it.type === 'kana') popup(`${kanaCard(it)}<div class="row"><button data-act="say" data-id="${it.id}">🔊 再聽一次</button><button class="main" data-act="close">關閉</button></div>`);
+    Snd.say(it);
+  },
+  drill: d => drill(+d.g, +d.i),
+  easy: (d, el) => { S.easy = !S.easy; el.setAttribute('aria-checked', S.easy); save(); if (app.className === 'lesson') lesson(lessonAt); if (app.className === 'book') book(); },
   stage: d => lesson(+d.i), fight: d => battle(+d.i), revenge: () => grudges().length ? battle(-1) : map(), train: d => train(d.k),
   flee: () => confirmBox('要離開這場戰鬥嗎？學到的熟練度會保留，但沒有獎勵。', '離開', () => { save(); map(); }),
 };
