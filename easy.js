@@ -122,5 +122,6 @@ async function drill(g, i) {
   }
   B = null;
   if (!drilled(row)) S.drill.push(rowId(row));
+  if (today().c === 'drill') bump(2);
   save(); lesson(g); Snd.fx('win'); toast(ready(g) ? '這一關的假名都練完了，可以開戰！' : `${rowId(row)} 行練完了！`);
 }

@@ -10,12 +10,13 @@ const poolOf = g => { const z = Math.floor(g / 6) * 6; return ALL.filter(x => x.
 function battle(g) { // g = -1 是復仇怪
   const lv = job().lv, gr = g < 0 ? grudges() : null, ji = jobInfo();
   const s = gr ? { foe: 'revenge', jp: '復讐の影', yomi: 'ふくしゅうのかげ', zh: '復仇怪', hp: Math.round(35 + atkOf(lv) * 4), atk: Math.round(maxHp(lv) * .17), xp: 15 * lv, gold: 40 + lv * 4, bg: 'forest', say: '你忘記我了，對吧……？' } : STAGES[g];
-  const b = B = { g, s, gr, pool: gr || poolOf(g), hp: myHp(), max: myHp(), foe: s.hp, res: ji.start, turn: 0, boost: 1, shield: false, weak: 0, drank: false, wrong: new Map(), right: new Set(), recent: [], n: 0 };
+  const b = B = { g, s, gr, pool: gr || poolOf(g), hp: myHp(), max: myHp(), foe: s.hp, res: ji.start, turn: 0, boost: 1, shield: false, weak: 0, drank: false, wrong: new Map(), right: new Set(), recent: [], n: 0, pal: newPal() };
+  if (b.pal?.type === 'res') gain(b, b.pal.lv - 1);
   const art = gr ? Art.revenge(shown(gr[0]).match(/[ぁ-ヶ一-龯]/)[0]) : foeArt(s);
   show('battle', `<div class="scene"><svg viewBox="0 0 360 260" aria-hidden="true">${Art.bg(s.bg)}<g id="bx"></g>
       <g transform="${s.boss ? 'translate(200 72) scale(1.12)' : 'translate(208 92)'}"><g id="f" class="idle late">${art}</g></g>
-      <g transform="translate(28 92)"><g id="p" class="idle">${Art.hero(look())}</g></g><g id="fx"></g></svg>
-      <div class="hud"><div><b>${esc(S.name)}</b> <small>Lv ${lv}</small><div class="bar"><i id="php"></i></div><small id="phpt"></small><div id="qi" role="img"></div></div>
+      ${palScene(b.pal)}<g transform="translate(28 92)"><g id="p" class="idle">${Art.hero(look())}</g></g><g id="fx"></g></svg>
+      <div class="hud"><div><b>${esc(S.name)}</b> <small>Lv ${lv}</small><div class="bar"><i id="php"></i></div><small id="phpt"></small><div id="qi" role="img"></div><small id="palpt"></small></div>
       <div><b lang="ja">${s.jp}</b><div class="bar foe"><i id="fhp"></i></div><small id="fhpt"></small>${S.job === 'mage' && s.weak ? `<small class="weak">弱 ${EL[s.weak]}・抗 ${EL[s.resist]}</small>` : ''}</div></div>
       <button class="round flee" data-act="flee" aria-label="離開戰鬥">✕</button><p id="log" aria-live="polite"></p></div><div id="panel"></div>`);
   hud(); log(s.say);
@@ -27,6 +28,7 @@ const log = t => { $('#log').textContent = t; };
 function hud() {
   const b = B, set = (id, v, m) => { $('#' + id).style.width = v / m * 100 + '%'; $(`#${id}t`).textContent = `${v} / ${m}`; };
   set('php', b.hp, b.max); set('fhp', b.foe, b.s.hp);
+  $('#palpt').innerHTML = palPips(b.pal);
   const q = $('#qi'), name = jobInfo().res;
   q.innerHTML = `${ja(name)} ` + Array.from({ length: RES_MAX }, (_, k) => `<i class="${k < b.res ? 'on' : ''}"></i>`).join('') + (b.boost > 1 ? '<em>蓄</em>' : '') + (b.shield ? '<em>護</em>' : '');
   q.setAttribute('aria-label', `${name} ${b.res} / ${RES_MAX}`);
@@ -55,7 +57,8 @@ async function put(b, mode, extra) {
   if (S.easy) r.fast = r.ok && !r.hint; // 沒有限時，改成不看提示就爆擊或完美格擋
   if (!r.ok || !r.hint) b.right[r.ok ? 'add' : 'delete'](r.it.id);
   if (!r.ok) b.wrong.set(r.it.id, r.it);
-  if (S.job === 'samurai') { r.ok ? gain(b, 1) : b.res = 0; hud(); }
+  if (S.job === 'samurai') r.ok ? gain(b, 1) : b.res = 0;
+  palCount(b, r); hud();
   return r;
 }
 const isHeavy = b => b.s.boss && (b.turn % 3 === 0 || (b.g === STAGES.length - 1 && b.foe < b.s.hp / 2 && b.turn % 2 === 0));
@@ -112,6 +115,7 @@ async function loop(b) {
       }
       hud(); await wait(b, 250);
     }
+    await palAct(b);
     if (b.foe <= 0) return finish(b, true);
     /* 敵方 */
     const heavy = isHeavy(b), foeAtk = b.s.atk * (b.weak > 0 ? .7 : 1);
@@ -124,16 +128,17 @@ async function loop(b) {
       if (r.ok) {
         const taichi = S.job === 'taichi', n = taichi && r.fast ? 2 : S.job === 'samurai' ? 0 : 1;
         gain(b, n);
-        const d = r.fast ? 0 : vary(foeAtk * .15 * cut);
+        const d = palCover(b, r.fast ? 0 : vary(foeAtk * .15 * cut));
         b.hp = Math.max(0, b.hp - d); Snd.fx('block'); anim('p', 'guarding'); pop('p', r.fast ? '完美' : d, 'block');
         log(`${r.fast ? '完美化解！' : '格擋成功！'}${taichi ? '借力反擊！' : ''}`); hud();
         await wait(b, 450);
         if (taichi && b.hp > 0) { const c = vary(atk * (r.fast ? .6 : .3) * (shield ? 3 : 1)); b.foe = Math.max(0, b.foe - c); anim('p', 'lunge'); anim('f', 'shake'); Snd.fx('hit'); pop('f', c); hud(); }
       } else {
-        const d = vary(foeAtk * (heavy ? .8 : 1) * cut); b.hp = Math.max(0, b.hp - d);
+        const d = palCover(b, vary(foeAtk * (heavy ? .8 : 1) * cut)); b.hp = Math.max(0, b.hp - d);
         Snd.fx('hurt'); anim('p', 'shake'); pop('p', d, 'hurt'); log('沒擋住！'); hud();
       }
       await wait(b, 800);
+      await palAct(b);
     }
     b.shield = false; hud();
     if (b.hp <= 0) return finish(b, false);
@@ -152,6 +157,7 @@ function finish(b, win) {
     if (b.gr) b.right.forEach(id => { if (!b.wrong.has(id)) S.items[id][2] = 0; });
     else S.clear[b.g] = Math.max(S.clear[b.g], stars);
     S.gold += gold;
+    bump(1); if (stars === 3 && today().c === 'star') bump(2);
     if (gainXp(xp)) { ups.push(`升到 Lv ${job().lv}！體力和攻擊力提高了`); if (points()) ups.push(`有 ${points()} 點技能點可以用`); }
     if (first && b.s.boss && b.g < STAGES.length - 1) ups.push(`新的地區開放了：${ja(ZONES[b.s.zone + 1].jp)}`);
   }
@@ -159,7 +165,7 @@ function finish(b, win) {
   const ws = [...b.wrong.values()], last = win && first && b.g === STAGES.length - 1, next = win && !b.gr && b.g < STAGES.length - 1;
   show('result', `<h1 lang="ja">${win ? '勝利！' : '敗北……'}</h1>
     <div class="big">${Art.icon(Art.hero(look()), '-10 -22 170 172')}</div>
-    ${win ? `<p class="stars">${b.gr ? '雪恥成功' : '★'.repeat(stars) + '☆'.repeat(3 - stars)}</p><p>經驗 +${xp}　金幣 +${gold}</p>${ups.map(u => `<p class="up">${u}</p>`).join('')}${last ? `<p class="up">${ja('言霊')}全部回到了世界上。恭喜通關，你已經會假名、單字和基礎句型了！</p>` : ''}`
+    ${win ? `<p class="stars">${b.gr ? '雪恥成功' : '★'.repeat(stars) + '☆'.repeat(3 - stars)}</p><p>經驗 +${xp}　金幣 +${gold}</p>${b.gr ? '' : catchLine(b.g)}${ups.map(u => `<p class="up">${u}</p>`).join('')}${last ? `<p class="up">${ja('言霊')}全部回到了世界上。恭喜通關，你已經會假名、單字和基礎句型了！</p>` : ''}`
       : '<p>沒有失去任何東西。看一下剛才的內容，再試一次吧！</p>'}
     ${ws.length ? `<h3>剛才答錯的</h3><div class="wgrid ${ws.some(x => x.type === 'sent') ? 'one' : ''}">${ws.map(cellOf).join('')}</div>` : win ? '<p>全部答對，太厲害了！</p>' : ''}
     <div class="row"><button data-act="map">回地圖</button>${win && points() && job().skills.length < 8 ? '<button data-act="skills">學技能</button>' : ''}${win ? (next ? `<button class="main" data-act="stage" data-i="${b.g + 1}">下一關</button>` : '') : `<button class="main" data-act="${b.gr ? 'revenge' : 'fight'}" data-i="${b.g}">再挑戰</button>`}</div>`);

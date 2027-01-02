@@ -13,6 +13,7 @@ const KEY = 'kotodama-quest', DAY = 864e5, HOUR = 36e5;
 const num = (v, lo, hi, d) => Math.floor(Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 const own = (o, k) => o && typeof o === 'object' && Object.hasOwn(o, k) ? o[k] : undefined;
 // 讀進來的存檔一律重新整理過：壞掉或被改過的內容不會弄壞遊戲，舊版存檔也會補上新欄位
+const cleanDay = d => d && typeof d === 'object' && ['drill', 'star', 'streak', 'nohint', 'many'].includes(d.c) ? { k: num(d.k, 0, 1e6, 0), due: d.due === true, c: d.c, g: [0, 1, 2].map(i => num(d.g?.[i], 1, 20, 1)), n: [0, 1, 2].map(i => num(d.n?.[i], 0, 20, 0)) } : null;
 function cleanSlot(o) {
   if (!o || typeof o !== 'object' || o.v !== 1) return null;
   const items = {}, jobs = {}, gear = {};
@@ -37,6 +38,8 @@ function cleanSlot(o) {
     v: 1, name: String(o.name || '旅人').slice(0, 10), sex: o.sex === 'f' ? 'f' : 'm', job, jobs, gear,
     pot: [0, 1].map(i => num(o.pot?.[i], 0, POT_MAX, i ? 0 : 2)), gold: num(o.gold, 0, 1e9, 0), items,
     clear: STAGES.map((_, i) => num(o.clear?.[i], 0, 3, 0)), ts: num(o.ts, 0, 1e14, 0),
+    charm: num(o.charm, 0, 9999, 0), pals: STAGES.map((_, i) => num(o.pals?.[i], 0, 3, 0)), pal: num(o.pals?.[o.pal], 0, 3, 0) ? num(o.pal, 0, STAGES.length - 1, 0) : -1, // 御守、夥伴等級、出戰的夥伴
+    days: num(o.days, 0, 1e5, 0), day: cleanDay(o.day),
     news: num(o.news, 0, 99, 0), easy: o.easy === true, drill: Array.isArray(o.drill) ? [...new Set(o.drill)].filter(k => typeof k === 'string' && Object.hasOwn(ITEMS, 'k' + k)) : [], // 「完全沒學過」模式、練過的行
   };
 }
@@ -97,11 +100,12 @@ const GAP = [0, 10 * 6e4, DAY, 3 * DAY, 7 * DAY, 14 * DAY];
 const rec = id => S.items[id] || [0, 0, 0, 0]; // [熟練度, 下次複習時間, 答錯累積, 看過幾次]
 // hint：看提示才答對，不提升熟練度；soft：小練習答錯，不算進復仇怪
 function grade(it, ok, { hint, soft } = {}) {
-  const r = [...rec(it.id)], now = Date.now();
+  const r = [...rec(it.id)], now = Date.now(), wasDue = isDue(it);
   r[3]++;
   if (ok) { if (!hint && r[1] <= now) { r[0] = Math.min(5, r[0] + 1); r[1] = now + GAP[r[0]]; } }
   else { r[0] = Math.max(0, r[0] - 2); r[1] = now; if (!soft) r[2] = Math.min(9, r[2] + 1); }
   S.items[it.id] = r;
+  onAnswer(wasDue, ok, hint);
 }
 const grudges = () => ALL.filter(i => rec(i.id)[2] >= 2);
 const isDue = i => { const r = rec(i.id); return r[3] > 0 && r[1] <= Date.now(); };

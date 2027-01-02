@@ -108,6 +108,15 @@ const FOES = [
   ['oni', '青鬼', 'あおおに', '青鬼', 'fire', 'water', '過去・否定・てください', '過去的事，你說得出來嗎？', 'tower', { '#d8433a': '#3f74c4', '#a82c26': '#294f8c' }],
   ['koto', '言喰い', 'ことくい', '噬言之龍', 'bolt', 'fire', '最終決戰', '所有的言靈……都是我的……', 'tower', null, '噬言咆哮'],
 ];
+// 妖怪夥伴：四種類型，v 是 1～3 級的效果；頭目再乘 1.25
+const PAL_TYPES = { atk: { zh: '攻擊', v: [.5, .65, .8] }, guard: { zh: '守護', v: [.3, .4, .5] }, heal: { zh: '治癒', v: [.04, .05, .06] }, res: { zh: '助氣', v: [1, 1, 1] } };
+const PAL_COST = [1, 2, 3]; // 收服、升 2 級、升 3 級要幾個御守
+// 依關卡順序，一區一行
+const PAL_OF = `res guard heal res res atk
+atk guard guard heal res atk
+guard heal heal heal atk guard
+heal guard heal atk res atk
+guard res guard res atk atk`.split(/\s+/);
 // 第一區的數值是手調的；之後依「建議等級」推算
 const TUNED = [[42, 12], [64, 15], [105, 18], [120, 21], [175, 22], [540, 22]];
 const STAGES = FOES.map(([foe, jp, yomi, zh, weak, resist, label, say, bg, tint, heavy], g) => {

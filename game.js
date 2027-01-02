@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.4.2<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.5.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 let draft = {};
 function create() {
@@ -70,10 +70,11 @@ async function exam() {
 function map() {
   B = null;
   if (!navigator.connection?.saveData) Snd.load?.(ALL.filter(x => isOpen(x.stage)).reverse());
-  const j = job(), g = grudges(), due = ALL.filter(isDue).length, z = ZONES[zone], pts = points();
+  const j = job(), g = grudges(), z = ZONES[zone], pts = points();
   show('map', `${head(z.zh, 'title')}
-    <section class="me">${Art.icon(Art.hero(look()), FACE)}<div><b>${esc(S.name)}</b> ${jobInfo().zh} Lv ${j.lv}<div class="bar xp"><i style="width:${Math.min(100, j.xp / xpNeed(j.lv) * 100)}%"></i></div><small>金幣 ${S.gold}・待複習 ${due}</small></div></section>
-    <nav class="row four"><button data-act="skills">技能${pts ? `<em>${pts}</em>` : ''}</button><button data-act="shop">商店</button><button data-act="jobs">職業</button><button data-act="book">圖鑑</button></nav>
+    <section class="me">${Art.icon(Art.hero(look()), FACE)}<div><b>${esc(S.name)}</b> ${jobInfo().zh} Lv ${j.lv}<div class="bar xp"><i style="width:${Math.min(100, j.xp / xpNeed(j.lv) * 100)}%"></i></div><small>金幣 ${S.gold}・御守 ${S.charm}</small></div></section>
+    <nav class="row four five"><button data-act="skills">技能${pts ? `<em>${pts}</em>` : ''}</button><button data-act="shop">商店</button><button data-act="jobs">職業</button><button data-act="pals">夥伴</button><button data-act="book">圖鑑</button></nav>
+    ${taskCard()}
     ${g.length >= 3 ? `<button class="stage revenge" data-act="revenge">${Art.icon(Art.revenge('？'))}<span><b>復仇怪 出現！</b><small>由你常答錯的 ${g.length} 個詞變成，打倒牠來雪恥</small></span></button>` : ''}
     <div class="zones" role="group" aria-label="地區">${ZONES.map((x, i) => { const open = isOpen(i * 6); return `<button data-act="zone" data-i="${i}" aria-pressed="${i === zone}" ${open ? '' : 'disabled'}><b>${i + 1}</b><small>${open ? x.sub : '未開放'}</small></button>`; }).join('')}</div>
     ${zone < 2 && !S.clear[11] ? '<button data-act="exam">我會五十音，參加跳級測驗</button>' : ''}
@@ -91,10 +92,12 @@ function idleCheck() {
 }
 
 /* ---------- 改版說明：每個舊存檔只出現一次 ---------- */
-const NEWS = 1;
+const NEWS = 2;
 function news() {
-  if (S.news >= NEWS || S.easy || S.clear[11]) return idleCheck(); // 已經打完假名的人用不到
-  popup(`<h3>新功能：「完全沒學過」模式</h3><p>五十音還不熟，或看不懂羅馬拼音嗎？這個模式會從頭教你：</p><ul><li>用<b>注音</b>標發音，不用看羅馬拼音</li><li>平假名有<b>圖像聯想</b>，例如 く 😭 像張大嘴在哭</li><li>開戰前先<b>一行一行練習</b></li><li><b>不限時</b>，忘了可以看提示</li></ul><p>等級和進度都會保留。之後想開或關，按右上角的 <b>⚙ 設定</b>。</p><button class="main" data-act="news" data-v="1">打開這個模式</button><button data-act="news" data-v="" data-esc>不用，維持原本的玩法</button>`);
+  if (S.news >= NEWS) return idleCheck();
+  if (S.news > 0 || S.easy || S.clear[11]) return popup(`<h3>新功能：每日任務和妖怪夥伴</h3><ul><li>地圖上每天有 <b>3 個小任務</b>，完成一個就得到 1 個<b>御守</b></li><li>打贏並拿到 <b>2 星</b>的妖怪，可以用御守<b>收服</b>，帶牠上場幫忙</li><li>快忘記的字，可以到<b>複習道場</b>慢慢練</li></ul><p>之前打過的關卡，已有 2 星就能直接收服。按地圖上的「<b>夥伴</b>」看看吧！</p><button class="main" data-act="news" data-n="2" data-esc>知道了</button>`);
+  // 已經打完假名的人用不到下面這則
+  popup(`<h3>新功能：「完全沒學過」模式</h3><p>五十音還不熟，或看不懂羅馬拼音嗎？這個模式會從頭教你：</p><ul><li>用<b>注音</b>標發音，不用看羅馬拼音</li><li>平假名有<b>圖像聯想</b>，例如 く 😭 像張大嘴在哭</li><li>開戰前先<b>一行一行練習</b></li><li><b>不限時</b>，忘了可以看提示</li></ul><p>等級和進度都會保留。之後想開或關，按右上角的 <b>⚙ 設定</b>。</p><button class="main" data-act="news" data-n="1" data-v="1">打開這個模式</button><button data-act="news" data-n="1" data-v="" data-esc>不用，維持原本的玩法</button>`);
 }
 
 /* ---------- 課前修行：先認識新內容再開打 ---------- */
@@ -224,7 +227,10 @@ const ACT = {
     if (S?.easy && it.type === 'kana') popup(`${kanaCard(it)}<div class="row"><button data-act="say" data-id="${it.id}">🔊 再聽一次</button><button class="main" data-act="close">關閉</button></div>`);
     Snd.say(it);
   },
-  news: d => { S.news = NEWS; if (d.v) S.easy = true; closePopup(); idleCheck(); save(); if (d.v) toast('已打開！點一個關卡開始練習'); }, // 先結算離線修練再存檔，save 會更新時間
+  review, again: () => { closePopup(); review(); }, pals: d => pals(d.i === undefined ? undefined : +d.i), catch: d => catchPal(+d.i),
+  usepal: d => { const g = +d.i; if (palLv(g)) { S.pal = S.pal === g ? -1 : g; repals(); } },
+  uppal: d => { const g = +d.i, lv = palLv(g); if (lv && lv < 3 && S.charm >= PAL_COST[lv]) { S.charm -= PAL_COST[lv]; S.pals[g]++; repals(); Snd.fx('win'); } },
+  news: d => { S.news = +d.n; if (d.v) { S.easy = true; map(); } closePopup(); news(); if (S.news >= NEWS) save(); if (d.v) toast('已打開！點一個關卡開始練習'); }, // 先結算離線修練再存檔，save 會更新時間
   drill: d => drill(+d.g, +d.i),
   easy: (d, el) => { const s = DB.slots[d.i]; s.easy = !s.easy; el.setAttribute('aria-checked', s.easy); save(); if (app.className === 'lesson') lesson(lessonAt); if (app.className === 'book') book(); },
   stage: d => lesson(+d.i), fight: d => battle(+d.i), revenge: () => grudges().length ? battle(-1) : map(), train: d => train(d.k),
