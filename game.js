@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.4.1<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.4.2<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 let draft = {};
 function create() {
@@ -184,8 +184,10 @@ function book(t = 0) {
 }
 function settings() {
   const row = (k, n, d) => `<button class="sw" role="switch" aria-checked="${DB.set[k]}" data-act="toggle" data-k="${k}"><span><b>${n}</b><small>${d}</small></span><i></i></button>`;
+  // 每個存檔各自記錄：遊戲中只列目前的存檔，標題畫面列出全部
+  const easy = DB.slots.map((s, i) => s && (!S || s === S) ? `<button class="sw" role="switch" aria-checked="${s.easy}" data-act="easy" data-i="${i}"><span><b>「完全沒學過」模式</b><small>${S ? '' : `存檔 ${i + 1}「${esc(s.name)}」：`}注音、圖像記憶、提示，不限時</small></span><i></i></button>` : '').join('');
   popup(`<h3>設定</h3>${row('music', '音樂', '和風背景音樂')}${row('sfx', '音效', '打擊和提示音')}${row('voice', '日語發音', Snd.hasClips ? '單字和句子的日語語音' : Snd.hasVoice() ? '使用裝置內建的日語語音' : '找不到語音檔，這台裝置也沒有日語語音')}${row('relax', '悠閒模式', '取消限時，也沒有快答爆擊')}
-    ${S ? `<button class="sw" role="switch" aria-checked="${S.easy}" data-act="easy"><span><b>「完全沒學過」模式</b><small>注音、圖像記憶、提示，不限時（只影響這個存檔）</small></span><i></i></button>` : ''}
+    ${easy || '<p class="hint">五十音還不熟？按「新的旅程」，日語程度選「完全沒學過」。</p>'}
     ${S ? '<button data-act="howto">目前職業的打法</button><button data-act="export">匯出存檔碼</button>' : ''}<p class="hint">日語語音　VOICEVOX:九州そら</p><button class="main" data-act="close">關閉</button>`);
 }
 function exportCode(s) {
@@ -224,7 +226,7 @@ const ACT = {
   },
   news: d => { S.news = NEWS; if (d.v) S.easy = true; closePopup(); idleCheck(); save(); if (d.v) toast('已打開！點一個關卡開始練習'); }, // 先結算離線修練再存檔，save 會更新時間
   drill: d => drill(+d.g, +d.i),
-  easy: (d, el) => { S.easy = !S.easy; el.setAttribute('aria-checked', S.easy); save(); if (app.className === 'lesson') lesson(lessonAt); if (app.className === 'book') book(); },
+  easy: (d, el) => { const s = DB.slots[d.i]; s.easy = !s.easy; el.setAttribute('aria-checked', s.easy); save(); if (app.className === 'lesson') lesson(lessonAt); if (app.className === 'book') book(); },
   stage: d => lesson(+d.i), fight: d => battle(+d.i), revenge: () => grudges().length ? battle(-1) : map(), train: d => train(d.k),
   flee: () => confirmBox('要離開這場戰鬥嗎？學到的熟練度會保留，但沒有獎勵。', '離開', () => { save(); map(); }),
 };
