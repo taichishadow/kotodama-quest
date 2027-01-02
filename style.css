@@ -90,6 +90,8 @@ mark{background:var(--red);color:#fff;border-radius:6px;padding:0 5px;font-size:
 .tasks{background:#fff;border-radius:16px;padding:10px 14px;display:grid;gap:6px}.tasks h3{display:flex;gap:8px;align-items:baseline}.tasks h3 small{margin-left:auto;font-weight:400}.tasks ul{list-style:none;padding:0;display:grid;gap:2px}.tasks li{display:flex;justify-content:space-between;gap:8px;font-size:.95rem}
 .row.four.five{gap:5px}.row.four.five button{font-size:.95rem;padding:8px 0}.row.four.five button{position:relative}.row.four.five em{position:absolute;top:-8px;right:-4px;margin:0;padding:0 6px}
 .pal{padding:8px 10px;gap:8px}.pal svg{width:58px;height:66px;flex:none}.pal.not svg{opacity:.55}.pal.dark svg{filter:brightness(0);opacity:.4}.pal .btns{display:grid;gap:6px;flex:none}.pal .btns button{padding:4px 10px;line-height:1.2}.pal .btns .main small{color:#fff}.pal .need{text-align:center}.caught{text-align:center}.caught svg{width:130px;height:140px}#palpt em{font-style:normal;background:var(--green);color:#fff;border-radius:6px;padding:0 5px;font-size:.72rem;margin-left:3px}
+/* 妖怪特性 */
+.trait-tip{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-size:.95rem}#qi{white-space:nowrap;flex-wrap:wrap}#trait{display:block;color:#5b3a8c;font-weight:700}.veil{color:#7d5ba6}
 /* 結果、技能、視窗 */
 .result{text-align:center}.result h1{color:var(--red);font-size:2.2rem}.result .big svg{height:130px}.result .stars{font-size:1.6rem}.up{background:#fdf0cc;border-radius:12px;padding:6px 10px}
 .sk{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px}.sk div{flex:1;display:grid}.sk em{font-style:normal;color:var(--green)}.has{border-color:#9fd0b0}

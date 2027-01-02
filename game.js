@@ -26,7 +26,7 @@ function title() {
     <div class="slots-list">${DB.slots.map((s, i) => s
       ? `<div class="save"><button class="go" data-act="load" data-i="${i}">${Art.icon(Art.hero(look(s)), FACE)}<span><b>${esc(s.name)}</b><small>${JOBS[s.job].zh} Lv ${s.jobs[s.job].lv}・已過 ${s.clear.filter(Boolean).length}/${STAGES.length} 關</small></span></button><button class="round" data-act="slotmenu" data-i="${i}" aria-label="管理存檔 ${i + 1}">⋯</button></div>`
       : `<div class="save"><button class="go empty" data-act="create" data-i="${i}"><span><b>＋ 新的旅程</b><small>存檔 ${i + 1}</small></span></button><button class="imp" data-act="import" data-i="${i}">匯入</button></div>`).join('')}</div>
-    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.5.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
+    <p class="foot"><button class="link" data-act="settings">設定</button>　版本 0.6.0<br><small>語音　VOICEVOX:九州そら</small></p>`);
 }
 let draft = {};
 function create() {
@@ -92,9 +92,10 @@ function idleCheck() {
 }
 
 /* ---------- 改版說明：每個舊存檔只出現一次 ---------- */
-const NEWS = 2;
+const NEWS = 3;
 function news() {
   if (S.news >= NEWS) return idleCheck();
+  if (S.news === 2) return popup(`<h3>新功能：妖怪特性</h3><p>妖怪開始使出真本事了！從第 2 關起，每隻都有自己的特性：</p><ul><li>雨傘妖怪會<b>遮住選項</b></li><li>河童會<b>偷走你的資源</b></li><li>牆壁妖怪有<b>硬殼</b></li></ul><p>每種特性都能靠答對日語破解，開戰前會告訴你對策。</p><button class="main" data-act="news" data-n="3" data-esc>放馬過來</button>`);
   if (S.news > 0 || S.easy || S.clear[11]) return popup(`<h3>新功能：每日任務和妖怪夥伴</h3><ul><li>地圖上每天有 <b>3 個小任務</b>，完成一個就得到 1 個<b>御守</b></li><li>打贏並拿到 <b>2 星</b>的妖怪，可以用御守<b>收服</b>，帶牠上場幫忙</li><li>快忘記的字，可以到<b>複習道場</b>慢慢練</li></ul><p>之前打過的關卡，已有 2 星就能直接收服。按地圖上的「<b>夥伴</b>」看看吧！</p><button class="main" data-act="news" data-n="2" data-esc>知道了</button>`);
   // 已經打完假名的人用不到下面這則
   popup(`<h3>新功能：「完全沒學過」模式</h3><p>五十音還不熟，或看不懂羅馬拼音嗎？這個模式會從頭教你：</p><ul><li>用<b>注音</b>標發音，不用看羅馬拼音</li><li>平假名有<b>圖像聯想</b>，例如 く 😭 像張大嘴在哭</li><li>開戰前先<b>一行一行練習</b></li><li><b>不限時</b>，忘了可以看提示</li></ul><p>等級和進度都會保留。之後想開或關，按右上角的 <b>⚙ 設定</b>。</p><button class="main" data-act="news" data-n="1" data-v="1">打開這個模式</button><button data-act="news" data-n="1" data-v="" data-esc>不用，維持原本的玩法</button>`);

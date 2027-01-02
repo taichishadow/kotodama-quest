@@ -117,11 +117,30 @@ atk guard guard heal res atk
 guard heal heal heal atk guard
 heal guard heal atk res atk
 guard res guard res atk atk`.split(/\s+/);
+// 妖怪特性（程式在 traits.js）
+const TRAITS = {
+  hide: { zh: '遮字', what: '牠攻擊時，會遮住一個選項。', tip: '看得到的都不對，就是被遮住的那個。' },
+  eat: { zh: '吃字', what: '你每答錯一題，牠就回復體力。', tip: '不確定時慢慢想，別亂猜。' },
+  steal: { zh: '偷竊', what: '沒擋住，就會被偷走 1 點資源；沒得偷時會更痛。', tip: '存夠資源就快點用掉。' },
+  trick: { zh: '幻術', what: '你答錯的字，過一會兒會再出現。', tip: '記住正解，第二次答對必定爆擊或完美格擋！' },
+  float: { zh: '飄忽', what: '很會閃躲，攻擊只有七成傷害。', tip: '連續答對 2 題以上（格擋也算），就能打個正著。' },
+  burn: { zh: '灼燒', what: '沒擋住就會著火，每回合扣一點體力。', tip: '下一次攻擊答對就能滅火。' },
+  wall: { zh: '硬殼', what: '有兩層硬殼，攻擊只有六成多的傷害。', tip: '攻擊每答對一題就破一層，先用連擊或小招。' },
+  rage: { zh: '發怒', what: '每次沒擋住，攻擊力就上升，最多 3 層。', tip: '成功格擋一次，就消一層怒氣。' },
+  gift: { zh: '福氣', what: '牠喜歡聰明的孩子。', tip: '每連續答對 3 題，會幫你回復體力。' },
+  freeze: { zh: '凍結', what: '沒擋住，下回合只能用不耗資源的招式。', tip: '重要的大招，趁沒被凍住時用。' },
+};
+// 依關卡順序，一區一行；- 是沒有特性，+ 是兩種
+const TRAIT_OF = `- hide eat steal trick float
+burn float wall burn steal rage
+wall steal trick gift burn freeze
+eat hide trick float hide trick+burn
+wall steal rage float rage eat+hide`.split(/\s+/).map(t => t === '-' ? [] : t.split('+'));
 // 第一區的數值是手調的；之後依「建議等級」推算
-const TUNED = [[42, 12], [64, 15], [105, 18], [120, 21], [175, 22], [540, 22]];
+const TUNED = [[42, 12], [64, 15], [105, 18], [120, 21], [175, 22], [500, 22]];
 const STAGES = FOES.map(([foe, jp, yomi, zh, weak, resist, label, say, bg, tint, heavy], g) => {
   const zone = Math.floor(g / 6), n = g % 6, boss = n === 5, lv = Math.min(MAX_LV, g + 1);
-  const hp = g < 6 ? TUNED[g][0] : Math.round(atkOf(lv) * (boss ? 24 + zone * 3 : 8 + zone * .7 + n * .5));
+  const hp = g < 6 ? TUNED[g][0] : Math.round(atkOf(lv) * (boss ? 22 + zone * 2.8 : 8 + zone * .7 + n * .5));
   const atk = g < 6 ? TUNED[g][1] : Math.round(maxHp(lv) * (boss ? .2 : .19));
-  return { g, zone, n, foe, jp, yomi, zh, weak, resist, label, say, bg, tint, heavy, boss, hp, atk, lv, xp: Math.round(30 * (g + 1) * (boss ? 1.33 : 1)), gold: g < 6 ? [20, 30, 40, 50, 60, 150][g] : boss ? 150 + zone * 50 : 50 + g * 4 };
+  return { g, zone, n, foe, jp, yomi, zh, weak, resist, label, say, bg, tint, heavy, boss, traits: TRAIT_OF[g], hp, atk, lv, xp: Math.round(30 * (g + 1) * (boss ? 1.33 : 1)), gold: g < 6 ? [20, 30, 40, 50, 60, 150][g] : boss ? 150 + zone * 50 : 50 + g * 4 };
 });

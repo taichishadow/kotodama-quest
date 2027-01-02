@@ -94,7 +94,7 @@ function ask(box, q, { limit = 0, fast = 0, soft = false } = {}) {
       ${q.silent ? '<button class="hear" data-hear aria-label="再聽一次">🔊</button>' : `<p class="qb ${q.it.type === 'kana' ? 'one' : ''}" ${q.bigJa ? 'lang="ja"' : ''}>${q.big}</p>`}
       ${q.sub ? `<p class="qs">${q.sub}</p>` : ''}
       ${q.tiles ? `<div class="slots ${q.wide ? 'line' : ''}" lang="ja" aria-live="polite"></div><div class="tiles ${q.wide ? 'wide' : ''}" lang="ja">${q.tiles.map((k, i) => `<button data-t="${i}">${ruby(k)}</button>`).join('')}<button data-del aria-label="刪除一個">⌫</button></div>`
-        : `<div class="opts ${long && !q.optJa ? 'text' : ''}" ${q.optJa ? 'lang="ja"' : ''}>${q.opts.map((o, i) => `<button data-o="${i}"><small>${i + 1}</small>${o}</button>`).join('')}</div>`}
+        : `<div class="opts ${long && !q.optJa ? 'text' : ''}" ${q.optJa ? 'lang="ja"' : ''}>${q.opts.map((o, i) => `<button data-o="${i}"><small>${i + 1}</small>${i === q.cover ? '<span class="veil" aria-label="被遮住了">☂</span>' : o}</button>`).join('')}</div>`}
       ${aid() ? '<div class="hintbox" aria-live="polite"><button data-hint>💡 提示</button></div>' : ''}
       <div class="after" aria-live="polite"></div></div>`;
     const fill = $('.time i', box), line = $('.slots', box);
@@ -121,6 +121,7 @@ function ask(box, q, { limit = 0, fast = 0, soft = false } = {}) {
         b.disabled = true;
         if (b.dataset.o === undefined) return;
         const o = q.opts[b.dataset.o];
+        if (+b.dataset.o === q.cover) b.lastChild.replaceWith(o);
         b.classList.add(o === q.right ? 'yes' : o === ans ? 'no' : 'dim');
       });
       line?.classList.add(ok ? 'yes' : 'no');

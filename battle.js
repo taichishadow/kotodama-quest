@@ -10,17 +10,17 @@ const poolOf = g => { const z = Math.floor(g / 6) * 6; return ALL.filter(x => x.
 function battle(g) { // g = -1 是復仇怪
   const lv = job().lv, gr = g < 0 ? grudges() : null, ji = jobInfo();
   const s = gr ? { foe: 'revenge', jp: '復讐の影', yomi: 'ふくしゅうのかげ', zh: '復仇怪', hp: Math.round(35 + atkOf(lv) * 4), atk: Math.round(maxHp(lv) * .17), xp: 15 * lv, gold: 40 + lv * 4, bg: 'forest', say: '你忘記我了，對吧……？' } : STAGES[g];
-  const b = B = { g, s, gr, pool: gr || poolOf(g), hp: myHp(), max: myHp(), foe: s.hp, res: ji.start, turn: 0, boost: 1, shield: false, weak: 0, drank: false, wrong: new Map(), right: new Set(), recent: [], n: 0, pal: newPal() };
+  const b = B = { g, s, gr, pool: gr || poolOf(g), hp: myHp(), max: myHp(), foe: s.hp, res: ji.start, turn: 0, boost: 1, shield: false, weak: 0, drank: false, wrong: new Map(), right: new Set(), recent: [], n: 0, pal: newPal(), ...newTraits(s) };
   if (b.pal?.type === 'res') gain(b, b.pal.lv - 1);
   const art = gr ? Art.revenge(shown(gr[0]).match(/[ぁ-ヶ一-龯]/)[0]) : foeArt(s);
   show('battle', `<div class="scene"><svg viewBox="0 0 360 260" aria-hidden="true">${Art.bg(s.bg)}<g id="bx"></g>
       <g transform="${s.boss ? 'translate(200 72) scale(1.12)' : 'translate(208 92)'}"><g id="f" class="idle late">${art}</g></g>
       ${palScene(b.pal)}<g transform="translate(28 92)"><g id="p" class="idle">${Art.hero(look())}</g></g><g id="fx"></g></svg>
       <div class="hud"><div><b>${esc(S.name)}</b> <small>Lv ${lv}</small><div class="bar"><i id="php"></i></div><small id="phpt"></small><div id="qi" role="img"></div><small id="palpt"></small></div>
-      <div><b lang="ja">${s.jp}</b><div class="bar foe"><i id="fhp"></i></div><small id="fhpt"></small>${S.job === 'mage' && s.weak ? `<small class="weak">弱 ${EL[s.weak]}・抗 ${EL[s.resist]}</small>` : ''}</div></div>
+      <div><b lang="ja">${s.jp}</b><div class="bar foe"><i id="fhp"></i></div><small id="fhpt"></small>${S.job === 'mage' && s.weak ? `<small class="weak">弱 ${EL[s.weak]}・抗 ${EL[s.resist]}</small>` : ''}<small id="trait"></small></div></div>
       <button class="round flee" data-act="flee" aria-label="離開戰鬥">✕</button><p id="log" aria-live="polite"></p></div><div id="panel"></div>`);
   hud(); log(s.say);
-  $('#panel').innerHTML = `<div class="intro"><p class="foe-name" lang="ja">${rb(s)}</p><p>${s.zh}${s.boss ? '（頭目）' : ''}出現了！</p>${s.lv > lv + 2 ? `<p class="warn">建議等級 ${s.lv}，你現在是 ${lv}</p>` : ''}<button class="main" id="goBtn">開始戰鬥</button></div>`;
+  $('#panel').innerHTML = `<div class="intro"><p class="foe-name" lang="ja">${rb(s)}</p><p>${s.zh}${s.boss ? '（頭目）' : ''}出現了！</p>${traitIntro(s)}${s.lv > lv + 2 ? `<p class="warn">建議等級 ${s.lv}，你現在是 ${lv}</p>` : ''}<button class="main" id="goBtn">開始戰鬥</button></div>`;
   $('#goBtn').onclick = () => { Snd.fx('tap'); loop(b); };
   $('#goBtn').focus({ preventScroll: true });
 }
@@ -28,9 +28,9 @@ const log = t => { $('#log').textContent = t; };
 function hud() {
   const b = B, set = (id, v, m) => { $('#' + id).style.width = v / m * 100 + '%'; $(`#${id}t`).textContent = `${v} / ${m}`; };
   set('php', b.hp, b.max); set('fhp', b.foe, b.s.hp);
-  $('#palpt').innerHTML = palPips(b.pal);
+  $('#palpt').innerHTML = palPips(b.pal); $('#trait').textContent = traitHud(b);
   const q = $('#qi'), name = jobInfo().res;
-  q.innerHTML = `${ja(name)} ` + Array.from({ length: RES_MAX }, (_, k) => `<i class="${k < b.res ? 'on' : ''}"></i>`).join('') + (b.boost > 1 ? '<em>蓄</em>' : '') + (b.shield ? '<em>護</em>' : '');
+  q.innerHTML = `${ja(name)} ` + Array.from({ length: RES_MAX }, (_, k) => `<i class="${k < b.res ? 'on' : ''}"></i>`).join('') + (b.boost > 1 ? '<em>蓄</em>' : '') + (b.shield ? '<em>護</em>' : '') + selfHud(b);
   q.setAttribute('aria-label', `${name} ${b.res} / ${RES_MAX}`);
 }
 function anim(id, cls) { const e = $('#' + id); e.classList.remove('lunge', 'lungeL', 'shake', 'guarding'); void e.getBoundingClientRect(); e.classList.add(cls); setTimeout(() => e.classList.remove(cls), 450); }
@@ -46,19 +46,19 @@ function nextQ(b, quick) {
   let p = b.pool;
   // 假名區：開頭兩題和限時快答只考假名，其餘和單字混著出
   if (kana.length) { const rest = p.filter(x => x.type !== 'kana'); p = quick || b.n < 2 || !rest.length || (S.easy && b.g < 5) || Math.random() > (S.easy && b.g === 5 ? .25 : mage ? .7 : .45) ? kana : rest; }
-  const it = choose(p, b.recent, b.g);
+  const it = traitQ(b) || choose(p, b.recent, b.g);
   b.recent.push(it.id); if (b.recent.length > 4) b.recent.shift();
   b.n++;
   return makeQ(it, quick, mage);
 }
 async function put(b, mode, extra) {
-  const q = nextQ(b, mode === 'guard'), r = await ask($('#panel'), q, DB.set.relax || S.easy ? {} : timing(q, mode, extra));
+  const q = traitCover(b, nextQ(b, mode === 'guard'), mode), r = await ask($('#panel'), q, DB.set.relax || S.easy ? {} : timing(q, mode, extra));
   if (B !== b) return new Promise(() => {});
   if (S.easy) r.fast = r.ok && !r.hint; // 沒有限時，改成不看提示就爆擊或完美格擋
   if (!r.ok || !r.hint) b.right[r.ok ? 'add' : 'delete'](r.it.id);
   if (!r.ok) b.wrong.set(r.it.id, r.it);
   if (S.job === 'samurai') r.ok ? gain(b, 1) : b.res = 0;
-  palCount(b, r); hud();
+  traitAnswer(b, r); palCount(b, r); hud();
   return r;
 }
 const isHeavy = b => b.s.boss && (b.turn % 3 === 0 || (b.g === STAGES.length - 1 && b.foe < b.s.hp / 2 && b.turn % 2 === 0));
@@ -67,7 +67,7 @@ const pickSkill = b => new Promise(done => {
   const p = $('#panel');
   const draw = () => {
     p.innerHTML = `<div class="skills ${job().skills.length > 4 ? 'two' : ''}">${isHeavy(b) ? `<p class="warn">⚠ ${b.s.zh}正在蓄力，這回合要連擋兩次！</p>` : '<p class="qh">選擇招式</p>'}
-      ${job().skills.map(k => { const s = SKILLS[k], el = s.el && b.s.weak ? (s.el === b.s.weak ? ' <mark>弱點</mark>' : s.el === b.s.resist ? ' <mark class="no">抵抗</mark>' : '') : ''; return `<button data-k="${k}" ${b.res < s.cost ? 'disabled' : ''}><b lang="ja">${rb(s)}</b><span>${s.zh}${el}</span><em lang="ja">${costText(s)}</em></button>`; }).join('')}
+      ${job().skills.map(k => { const s = SKILLS[k], el = s.el && b.s.weak ? (s.el === b.s.weak ? ' <mark>弱點</mark>' : s.el === b.s.resist ? ' <mark class="no">抵抗</mark>' : '') : ''; return `<button data-k="${k}" ${b.res < s.cost || (b.ice && s.cost) ? 'disabled' : ''}><b lang="ja">${rb(s)}</b><span>${s.zh}${el}</span><em lang="ja">${costText(s)}</em></button>`; }).join('')}
       <div class="row pots">${POTIONS.map((x, i) => `<button data-pot="${i}" ${!S.pot[i] || b.drank || (i ? b.res >= RES_MAX : b.hp >= b.max) ? 'disabled' : ''}>${ja(x.jp)} ×${S.pot[i]}</button>`).join('')}</div></div>`;
   };
   draw();
@@ -86,9 +86,10 @@ async function loop(b) {
   const atk = myAtk();
   while (B === b) {
     b.turn++; b.drank = false;
+    await traitTurn(b);
     /* 我方 */
     const key = await pickSkill(b), sk = SKILLS[key], spent = sk.all ? b.res : sk.cost, plus = 1 + .12 * (job().up[key] || 0);
-    b.res -= spent; hud();
+    b.res -= spent; b.ice = false; hud();
     let healed = false;
     for (let h = 0; h < (sk.hits || 1) && b.foe > 0; h++) {
       if (h) log('連擊！再一題！');
@@ -96,17 +97,19 @@ async function loop(b) {
       const r = await put(b, h ? 'guard' : 'attack');
       const critX = S.job === 'samurai' ? 1.7 : 1.5, el = !sk.el || !b.s.weak ? 1 : sk.el === b.s.weak ? 1.4 : sk.el === b.s.resist ? .7 : 1;
       const spell = S.job === 'mage' && r.ok && /^(build|buildk|order)$/.test(r.kind) ? 1.15 : 1;
-      const d = sk.power ? vary(atk * sk.power * plus * combo * el * spell * b.boost * (sk.all ? spent : 1) * (r.ok ? (r.fast ? critX : 1) : .2)) : 0;
+      const tr = sk.power ? traitHit(b, r) : { x: 1, t: '' }; // 硬殼、飄忽
+      const d = sk.power ? vary(tr.x * atk * sk.power * plus * combo * el * spell * b.boost * (sk.all ? spent : 1) * (r.ok ? (r.fast ? critX : 1) : .2)) : 0;
       if (sk.power && h === (sk.hits || 1) - 1) b.boost = 1; // 蓄力用在整套連擊
       shout(sk.jp + '！');
       await playMove(b, key, r.ok, h, sfx => {
         if (d) {
-          log(!r.ok ? '招式走樣了……' : (r.fast ? '會心一擊！' : '命中！') + (el > 1 ? '打中弱點！' : el < 1 ? '被抵抗了……' : '') + (spell > 1 ? '咒文完美！' : ''));
+          log(!r.ok ? '招式走樣了……' : (r.fast ? '會心一擊！' : '命中！') + (el > 1 ? '打中弱點！' : el < 1 ? '被抵抗了……' : '') + (spell > 1 ? '咒文完美！' : '') + tr.t); traitCrack(b, r);
           Snd.fx(r.ok && sfx || (r.fast ? 'crit' : 'hit')); b.foe = Math.max(0, b.foe - d); pop('f', d, r.fast || el > 1 && r.ok ? 'crit' : '');
         } else { log(r.ok ? (sk.charge ? '蓄力完成！下一擊威力大增！' : '溫暖的光包圍全身！') : '沒有成功……'); Snd.fx(r.ok ? 'heal' : 'bad'); }
         hud();
       });
       if (r.ok) {
+        if (b.burn) { b.burn = false; log('火熄滅了！'); }
         if (sk.heal && !healed) { healed = true; const v = Math.min(b.max - b.hp, Math.round(b.max * sk.heal * plus)); b.hp += v; if (v) pop('p', '+' + v, 'heal'); }
         if (sk.charge) b.boost = sk.charge * plus;
         if (sk.guard) b.shield = true;
@@ -118,7 +121,7 @@ async function loop(b) {
     await palAct(b);
     if (b.foe <= 0) return finish(b, true);
     /* 敵方 */
-    const heavy = isHeavy(b), foeAtk = b.s.atk * (b.weak > 0 ? .7 : 1);
+    const heavy = isHeavy(b), foeAtk = b.s.atk * (b.weak > 0 ? .7 : 1) * (1 + .15 * b.rage);
     if (b.weak) b.weak--;
     log(heavy ? `${b.s.zh}使出「${b.s.heavy}」！連擋兩次！` : `${b.s.zh}攻過來了！${S.easy ? '答對就能格擋！' : '快格擋！'}`); anim('f', 'lungeL');
     await wait(b, 600);
@@ -127,15 +130,15 @@ async function loop(b) {
       shout(r.ok ? (r.fast ? '見切り！' : '受け流し！') : 'うわっ！');
       if (r.ok) {
         const taichi = S.job === 'taichi', n = taichi && r.fast ? 2 : S.job === 'samurai' ? 0 : 1;
-        gain(b, n);
+        gain(b, n); traitBlock(b);
         const d = palCover(b, r.fast ? 0 : vary(foeAtk * .15 * cut));
         b.hp = Math.max(0, b.hp - d); Snd.fx('block'); anim('p', 'guarding'); pop('p', r.fast ? '完美' : d, 'block');
-        log(`${r.fast ? '完美化解！' : '格擋成功！'}${taichi ? '借力反擊！' : ''}`); hud();
+        log(`${r.saw ? '看破幻術！' : ''}${r.fast ? '完美化解！' : '格擋成功！'}${taichi ? '借力反擊！' : ''}`); hud();
         await wait(b, 450);
         if (taichi && b.hp > 0) { const c = vary(atk * (r.fast ? .6 : .3) * (shield ? 3 : 1)); b.foe = Math.max(0, b.foe - c); anim('p', 'lunge'); anim('f', 'shake'); Snd.fx('hit'); pop('f', c); hud(); }
       } else {
-        const d = palCover(b, vary(foeAtk * (heavy ? .8 : 1) * cut)); b.hp = Math.max(0, b.hp - d);
-        Snd.fx('hurt'); anim('p', 'shake'); pop('p', d, 'hurt'); log('沒擋住！'); hud();
+        const miss = traitMiss(b), d = palCover(b, vary(foeAtk * miss.x * (heavy ? .8 : 1) * cut)); b.hp = Math.max(0, b.hp - d);
+        Snd.fx('hurt'); anim('p', 'shake'); pop('p', d, 'hurt'); log('沒擋住！' + miss.t); hud();
       }
       await wait(b, 800);
       await palAct(b);
